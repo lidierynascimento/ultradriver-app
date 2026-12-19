@@ -37,19 +37,23 @@ export default function Home() {
   const openRoute = (label: string) => { setRouteLabel(label); setModal("rotas"); };
   return (
     <SafeAreaView style={s.safe} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-        <View style={s.header}>
+      <View style={s.header}>
           <Image source={require("../../assets/images/logo-ultradriver.png")} style={s.logo} resizeMode="contain" />
           <Pressable onPress={() => router.push("/(tabs)/conta")} accessibilityLabel="Abrir conta">
             <Image source={user?.imageUrl ? { uri: user.imageUrl } : require("../../assets/images/home/avatar.png")} style={s.avatar} />
           </Pressable>
-        </View>
+      </View>
+      <ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
         <Pressable style={s.search} onPress={() => search()} accessibilityRole="button" accessibilityLabel="Para onde vamos?">
           <Search color="#0D0D0D" size={27} strokeWidth={2.5} />
           <Text style={s.searchText}>Para onde vamos?</Text>
         </Pressable>
         <Pressable onPress={() => setModal("guia")} accessibilityRole="button" accessibilityLabel="Conheça a Ultra Driver, Guia" style={s.banner}>
-          <Image source={require("../../assets/images/home/guia.png")} style={s.bannerImage} resizeMode="cover" />
+          <View style={s.bannerCopy}>
+            <Text style={s.bannerTitle}>Conheça a Ultra Driver</Text>
+            <View style={s.guideBadge}><BookOpen size={15} color="#C4F000" /><Text style={s.guideText}>Guia</Text></View>
+          </View>
+          <Image source={require("../../assets/images/home/guia-cidade.png")} style={s.bannerImage} resizeMode="cover" />
         </Pressable>
         <View style={s.dots}><View style={[s.dot, s.dotActive]} /><View style={s.dot} /></View>
         <Text style={s.heading}>Categorias</Text>
@@ -98,14 +102,19 @@ export default function Home() {
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#F8F8F8" },
-  content: { paddingTop: 8, paddingBottom: 22 },
-  header: { paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20 },
+  scroll: { flex: 1 },
+  content: { paddingTop: 4, paddingBottom: 22 },
+  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#F8F8F8" },
   logo: { width: 150, height: 53 },
   avatar: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: "#FFF" },
   search: { marginHorizontal: 12, height: 64, borderRadius: 24, backgroundColor: "#E9E9EB", flexDirection: "row", alignItems: "center", paddingHorizontal: 18, gap: 12 },
   searchText: { fontFamily: font.bold, fontSize: 19, color: "#101010" },
-  banner: { marginHorizontal: 8, marginTop: 18, borderRadius: 20, overflow: "hidden" },
-  bannerImage: { width: "100%", aspectRatio: 906 / 326 },
+  banner: { marginHorizontal: 12, marginTop: 14, height: 96, borderRadius: 16, overflow: "hidden", flexDirection: "row", backgroundColor: "#DDF851" },
+  bannerCopy: { flex: 1, paddingLeft: 14, paddingVertical: 9, justifyContent: "center", gap: 5, zIndex: 1 },
+  bannerTitle: { fontFamily: font.bold, color: "#101010", fontSize: 16, lineHeight: 20 },
+  guideBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#101010", borderRadius: 16, paddingHorizontal: 9, paddingVertical: 3 },
+  guideText: { fontFamily: font.semibold, color: "#C4F000", fontSize: 12 },
+  bannerImage: { width: "48%", height: "100%" },
   dots: { flexDirection: "row", justifyContent: "center", gap: 8, marginTop: 9, marginBottom: 13 },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#DFDFE1" },
   dotActive: { backgroundColor: "#B9EF00" },
