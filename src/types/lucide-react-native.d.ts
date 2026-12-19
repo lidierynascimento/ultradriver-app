@@ -1,0 +1,34 @@
+﻿declare module "lucide-react-native" {
+  import * as React from "react";
+  import { SvgProps } from "react-native-svg";
+  export type IconProps = SvgProps & { size?: number | string; color?: string; strokeWidth?: number };
+  export type LucideIcon = React.FC<IconProps>;
+  export const Home: LucideIcon;
+  export const Wallet: LucideIcon;
+  export const Clock: LucideIcon;
+  export const User: LucideIcon;
+  export const ArrowDownLeft: LucideIcon;
+  export const ArrowUpRight: LucideIcon;
+  export const CreditCard: LucideIcon;
+  export const LogOut: LucideIcon;
+  export const MapPin: LucideIcon;
+  export const Shield: LucideIcon;
+  export const FileText: LucideIcon;
+  export const Trash2: LucideIcon;
+  export const Plus: LucideIcon;
+  export const ChevronRight: LucideIcon;
+  export const Navigation: LucideIcon;
+  export const Eye: LucideIcon;
+  export const EyeOff: LucideIcon;
+  export const Mail: LucideIcon;
+  export const Lock: LucideIcon;
+  export const ArrowLeft: LucideIcon;
+  export const LocateFixed: LucideIcon;
+  export const Search: LucideIcon;
+  export const Car: LucideIcon;
+  export const X: LucideIcon;
+  export const CheckCircle2: LucideIcon;
+  export const Check: LucideIcon;
+  const _default: any;
+  export default _default;
+}
