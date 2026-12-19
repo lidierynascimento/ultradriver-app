@@ -13,6 +13,7 @@ const places: Place[] = [
 let profile = { fullName: "Passageiro Ultra Driver", phone: "", email: "demo@ultradriver.local" };
 let saved: SavedPlace[] = [];
 let trips: Trip[] = [];
+let balanceCents = 3250;
 let nextId = 1;
 const tickets: { category: string; message: string; protocol: string }[] = [];
 export function setPreviewProfile(name: string, email: string) { profile = { ...profile, fullName: name, email }; }
@@ -30,7 +31,11 @@ export async function previewRequest<T>(path: string, init: RequestInit): Promis
   } else if (route === "/me/sync") {
     profile = { ...profile, ...body }; result = { profile };
   } else if (route === "/wallet") {
-    result = { id: "preview-wallet", balanceCents: 3250, currency: "BRL" };
+    result = { id: "preview-wallet", balanceCents, currency: "BRL" };
+  } else if (route === "/wallet/topup" && method === "POST") {
+    if (!Number.isInteger(body.amountCents) || body.amountCents <= 0) throw new Error("Valor inválido.");
+    balanceCents += body.amountCents;
+    result = { id: "preview-wallet", balanceCents, currency: "BRL" };
   } else if (route === "/wallet/transactions") {
     result = { items: [
       { id: "tx1", type: "credit", amountCents: 5000, description: "Crédito de demonstração", createdAt: "2026-12-18T12:00:00Z" },

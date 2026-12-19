@@ -33,6 +33,7 @@ declare module "lucide-react-native" {
   export const BriefcaseBusiness: LucideIcon;
   export const GraduationCap: LucideIcon;
   export const CircleHelp: LucideIcon;
+  export const ChevronDown: LucideIcon;
   const _default: any;
   export default _default;
 }

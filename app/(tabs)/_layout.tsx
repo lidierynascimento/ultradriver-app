@@ -46,8 +46,8 @@ export default function TabsLayout() {
       },
     }}>
       <Tabs.Screen name="index" options={{ title: "Início", tabBarIcon: ({ color, focused }) => <TrafficTabIcon icon={Home} focused={focused} color={String(color)} /> }} />
-      <Tabs.Screen name="carteira" options={{ title: "Carteira", tabBarIcon: ({ color, focused }) => <TrafficTabIcon icon={Wallet} focused={focused} color={String(color)} /> }} />
       <Tabs.Screen name="atividades" options={{ title: "Atividades", tabBarIcon: ({ color, focused }) => <TrafficTabIcon icon={Clock} focused={focused} color={String(color)} /> }} />
+      <Tabs.Screen name="carteira" options={{ title: "Carteira", tabBarIcon: ({ color, focused }) => <TrafficTabIcon icon={Wallet} focused={focused} color={String(color)} /> }} />
       <Tabs.Screen name="ajuda" options={{ title: "Ajuda", tabBarIcon: ({ color, focused }) => <TrafficTabIcon icon={CircleHelp} focused={focused} color={String(color)} /> }} />
     </Tabs>
   );
