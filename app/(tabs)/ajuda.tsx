@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ChevronRight, Mail, Shield, BriefcaseBusiness, FileText, User, X } from "lucide-react-native";
+import { ChevronRight, Mail, Shield, BriefcaseBusiness, FileText, User, X, ShieldAlert } from "lucide-react-native";
 import { useMutation } from "@tanstack/react-query";
 import { colors, font } from "../../src/theme/tokens";
 import { supportApi, type TicketCategory } from "../../src/services/support";
@@ -13,6 +13,7 @@ const options = [
   { id: "objeto", title: "Esqueci algo na viagem", description: "Relatar objeto perdido", icon: BriefcaseBusiness },
   { id: "anunciar", title: "Quero anunciar", description: "Falar sobre publicidade", icon: FileText },
   { id: "parceiro", title: "Quero ser parceiro", description: "Enviar interesse em parceria", icon: User },
+  { id: "denuncia", title: "Denúncias", description: "Relatar uma irregularidade ou conduta inadequada", icon: ShieldAlert },
 ] as const;
 
 export default function Ajuda() {

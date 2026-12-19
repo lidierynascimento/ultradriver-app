@@ -34,6 +34,7 @@ declare module "lucide-react-native" {
   export const GraduationCap: LucideIcon;
   export const CircleHelp: LucideIcon;
   export const ChevronDown: LucideIcon;
+  export const ShieldAlert: LucideIcon;
   const _default: any;
   export default _default;
 }
