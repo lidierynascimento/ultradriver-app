@@ -1,3 +1,5 @@
+import { frontendPreview } from "../../src/preview/mode";
+import { PreviewAuth } from "../../src/preview/PreviewAuth";
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, KeyboardAvoidingView, Platform } from "react-native";
 import { useSignIn, useSSO } from "@clerk/clerk-expo";
@@ -11,7 +13,11 @@ import { colors, font, spacing } from "../../src/theme/tokens";
 
 WebBrowser.maybeCompleteAuthSession();
 
-export default function Login() {
+export default function Screen() {
+  return frontendPreview ? <PreviewAuth /> : <RealLogin />;
+}
+
+function RealLogin() {
   const { signIn, setActive, isLoaded } = useSignIn();
   const { startSSOFlow } = useSSO();
   const router = useRouter();

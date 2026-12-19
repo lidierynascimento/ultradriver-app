@@ -1,3 +1,5 @@
+import { frontendPreview } from "../src/preview/mode";
+import { previewLocation } from "../src/preview/data";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList, ActivityIndicator, Platform, Alert, ScrollView } from "react-native";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE, Region } from "react-native-maps";
@@ -19,11 +21,20 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Trip } from "../src/types";
 
 type Place = { name: string; address: string; lat: number; lng: number };
-const CATEGORIES = [
+const LIVE_CATEGORIES = [
   { id: "ultra", name: "Ultra", desc: "Econômico", mult: 1 },
   { id: "confort", name: "Confort", desc: "Mais espaço", mult: 1.35 },
   { id: "moto", name: "Moto", desc: "Rápido", mult: 0.7 },
-];
+ ];
+
+const CATEGORIES = frontendPreview ? [
+  { id: "ultra", name: "Popular", desc: "Econômico", mult: 1 },
+  { id: "premium", name: "Premium", desc: "Conforto", mult: 1.35 },
+  { id: "mulher", name: "Mulher", desc: "Categoria Mulher", mult: 1.1 },
+  { id: "pet", name: "Pet", desc: "Com seu pet", mult: 1.15 },
+  { id: "moto", name: "Moto", desc: "Rápido", mult: 0.7 },
+  { id: "entregas", name: "Entregas", desc: "Entrega", mult: 0.8 },
+] : LIVE_CATEGORIES;
 
 const STATUS_MSG: Record<string, string> = {
   searching_driver: "Buscando motorista...",
@@ -47,13 +58,19 @@ export default function Home() {
   const [results, setResults] = useState<Place[]>([]);
   const [searching, setSearching] = useState(false);
   const [focus, setFocus] = useState<"origin" | "destination" | null>(params.busca !== undefined ? "destination" : null);
-  const [category, setCategory] = useState(params.categoria === "moto" ? "moto" : "ultra");
+  const [category, setCategory] = useState(CATEGORIES.some(c => c.id === params.categoria) ? params.categoria! : "ultra");
   const [estimate, setEstimate] = useState<{ distanceMeters: number; durationSeconds: number; priceCents: number; polyline: string | null; warning?: string } | null>(null);
   const [estimating, setEstimating] = useState(false);
   const [activeTrip, setActiveTrip] = useState<Trip | null>(null);
   const [locError, setLocError] = useState<string | null>(null);
 
-  useEffect(() => { (async () => {
+  useEffect(() => {
+    if (frontendPreview) {
+      setOrigin({ name: "Minha localização", address: "Belém, PA (prévia)", lat: previewLocation.latitude, lng: previewLocation.longitude });
+      setRegion({ ...previewLocation, latitudeDelta: 0.04, longitudeDelta: 0.04 });
+      return;
+    }
+    void (async () => {
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== "granted") { setLocError("Permissão de localização negada. Ative para ver motoristas próximos."); return; }
     const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
@@ -128,6 +145,10 @@ export default function Home() {
   };
 
   const centerOnMe = async () => {
+    if (frontendPreview) {
+      setOrigin({ name: "Minha localização", address: "Belém, PA (prévia)", lat: previewLocation.latitude, lng: previewLocation.longitude });
+      return;
+    }
     try {
       const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const r = { latitude: loc.coords.latitude, longitude: loc.coords.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 };
@@ -163,7 +184,7 @@ export default function Home() {
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.mapFallback]}>
           <MapPin size={40} color={colors.limeDark} />
-          <Text style={styles.fallbackTitle}>Mapa aguardando configuração</Text>
+          <Text style={styles.fallbackTitle}>{frontendPreview ? "Prévia de viagem" : "Mapa aguardando configuração"}</Text>
           <Text style={styles.fallbackText}>Defina EXPO_PUBLIC_GOOGLE_MAPS_API_KEY no .env e configure as chaves no Google Cloud (Maps SDK Android/iOS). O restante do app pode ser testado.</Text>
         </View>
       )}

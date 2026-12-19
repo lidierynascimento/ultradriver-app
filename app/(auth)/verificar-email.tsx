@@ -1,4 +1,5 @@
-﻿import React, { useState } from "react";
+import { frontendPreview } from "../../src/preview/mode";
+import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { useSignUp } from "@clerk/clerk-expo";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -7,7 +8,11 @@ import { Button } from "../../src/components/Button";
 import { colors, font } from "../../src/theme/tokens";
 import { meApi } from "../../src/services/endpoints";
 
-export default function VerificarEmail() {
+export default function Screen() {
+  return frontendPreview ? <View style={{ flex: 1, padding: 32, justifyContent: "center" }}><Text>Disponível ao conectar o Clerk.</Text><PreviewBack /></View> : <RealVerificarEmail />;
+}
+
+function RealVerificarEmail() {
   const { signUp, setActive, isLoaded } = useSignUp();
   const router = useRouter();
   const params = useLocalSearchParams<{ fullName?: string; phone?: string; email?: string }>();
@@ -63,3 +68,8 @@ const styles = StyleSheet.create({
   errorBox: { backgroundColor: "#FDECEC", borderRadius: 12, padding: 12, marginBottom: 14 },
   errorText: { color: "#B42318", fontFamily: font.regular, fontSize: 13 },
 });
+
+function PreviewBack() {
+  const router = useRouter();
+  return <Button title="Voltar ao login" onPress={() => router.replace("/(auth)/login")} />;
+}

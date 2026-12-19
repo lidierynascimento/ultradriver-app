@@ -1,4 +1,6 @@
-﻿import { config } from "./config";
+import { frontendPreview } from "../preview/mode";
+import { previewRequest } from "../preview/data";
+import { config } from "./config";
 
 type GetToken = () => Promise<string | null>;
 
@@ -18,6 +20,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}, auth = true): Promise<T> {
+  if (frontendPreview) return previewRequest<T>(path, init);
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(init.headers as any) };
   if (auth) {
     const token = await getTokenFn();

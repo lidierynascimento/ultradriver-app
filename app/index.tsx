@@ -1,11 +1,11 @@
-﻿import { Redirect } from "expo-router";
-import { useAuth } from "@clerk/clerk-expo";
+import { Redirect } from "expo-router";
+import { useSession } from "../src/auth/Session";
 import { View, Text, Image, StyleSheet, ActivityIndicator } from "react-native";
 import { colors, font } from "../src/theme/tokens";
 import { useEffect, useState } from "react";
 
 export default function Index() {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useSession();
   const [minDone, setMinDone] = useState(false);
 
   useEffect(() => {

@@ -1,3 +1,5 @@
+import { frontendPreview } from "../../src/preview/mode";
+import { PreviewAuth } from "../../src/preview/PreviewAuth";
 import React, { useState } from "react";
 import { View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from "react-native";
 import { useSignUp } from "@clerk/clerk-expo";
@@ -7,7 +9,11 @@ import { Button } from "../../src/components/Button";
 import { colors, font, spacing } from "../../src/theme/tokens";
 import { Check, User, Mail, Lock } from "lucide-react-native";
 
-export default function Signup() {
+export default function Screen() {
+  return frontendPreview ? <PreviewAuth signup /> : <RealSignup />;
+}
+
+function RealSignup() {
   const { signUp, isLoaded } = useSignUp();
   const router = useRouter();
   const [fullName, setFullName] = useState("");

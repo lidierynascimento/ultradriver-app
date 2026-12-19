@@ -80,3 +80,10 @@ npm test
 - Sem chaves reais, o app entra em modo de demonstração/configuração pendente (mapa mostra aviso e o restante da UI pode ser testado).
 - Dados de viagem/carteira de demonstração vêm marcados pelo backend (`isDemo`/prefixo DEMO).
 - Nenhuma cobrança real é realizada.
+
+
+## Prévia local do frontend
+
+Em desenvolvimento, o app inicia com dados simulados e sem chamadas ao Clerk, à API ou ao Google Maps. Execute `npm install` e `npx expo start --clear`. Na tela de login, escolha **Explorar demonstração** ou use dados fictícios. Cadastro, rotas, carteira, atividades e conta funcionam em memória durante a sessão. Os dados são reiniciados ao recarregar o app.
+
+Para testar as integrações reais em desenvolvimento, defina `EXPO_PUBLIC_FRONTEND_PREVIEW=false` no `.env` e configure as credenciais descritas acima. Reinicie o Expo após alterar o arquivo. A prévia fica desativada em builds de produção. Solicitações, preços e saldos da prévia são simulados.

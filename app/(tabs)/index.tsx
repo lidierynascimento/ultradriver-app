@@ -1,9 +1,10 @@
+import { frontendPreview } from "../../src/preview/mode";
 import React, { useState } from "react";
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { BookOpen, BriefcaseBusiness, ChevronRight, GraduationCap, Search, X } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAuth, useUser } from "@clerk/clerk-expo";
+import { useSession } from "../../src/auth/Session";
 import { useQuery } from "@tanstack/react-query";
 import { placesApi } from "../../src/services/endpoints";
 import { font } from "../../src/theme/tokens";
@@ -19,15 +20,14 @@ const categories = [
 
 export default function Home() {
   const router = useRouter();
-  const { isSignedIn } = useAuth();
-  const { user } = useUser();
+  const { isSignedIn, user } = useSession();
   const [selected, setSelected] = useState<string>("ultra");
   const [modal, setModal] = useState<"guia" | "rotas" | null>(null);
   const [routeLabel, setRouteLabel] = useState("Estudos");
   const saved = useQuery({ queryKey: ["saved-places"], queryFn: placesApi.list, enabled: !!isSignedIn && modal === "rotas" });
   const search = (busca?: string) => {
     const category = categories.find(c => c.id === selected);
-    if (!category?.available) {
+    if (!category || (!frontendPreview && !category.available)) {
       Alert.alert("Categoria indisponível", "Esta categoria ainda não está disponível para solicitação.");
       return;
     }

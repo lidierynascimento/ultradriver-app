@@ -1,4 +1,5 @@
-﻿import Constants from "expo-constants";
+import { frontendPreview } from "../preview/mode";
+import Constants from "expo-constants";
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiUrl?: string; clerkPublishableKey?: string; googleMapsApiKey?: string };
 
@@ -9,5 +10,5 @@ export const config = {
 };
 
 export function hasGoogleMapsKey() {
-  return Boolean(config.googleMapsApiKey && config.googleMapsApiKey !== "SUA_CHAVE_AQUI");
+  return !frontendPreview && Boolean(config.googleMapsApiKey && config.googleMapsApiKey !== "SUA_CHAVE_AQUI");
 }

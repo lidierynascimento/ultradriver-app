@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, Alert, RefreshControl } from "react-native";
-import { useAuth, useUser } from "@clerk/clerk-expo";
+import { frontendPreview } from "../../src/preview/mode";
+import { previewLocation } from "../../src/preview/data";
+import { useSession } from "../../src/auth/Session";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { colors, font } from "../../src/theme/tokens";
@@ -11,8 +13,7 @@ import { meApi, placesApi } from "../../src/services/endpoints";
 import { LogOut, User, MapPin, Shield, FileText, Trash2, Plus } from "lucide-react-native";
 
 export default function Conta() {
-  const { signOut } = useAuth();
-  const { user } = useUser();
+  const { signOut, user } = useSession();
   const router = useRouter();
   const qc = useQueryClient();
   const meQ = useQuery({ queryKey: ["me"], queryFn: meApi.get });
@@ -40,7 +41,7 @@ export default function Conta() {
   });
 
   const addPlace = useMutation({
-    mutationFn: () => placesApi.create({ label: placeLabel.trim(), address: placeAddress.trim(), latitude: -23.55052, longitude: -46.633308 }),
+    mutationFn: () => placesApi.create({ label: placeLabel.trim(), address: placeAddress.trim(), latitude: frontendPreview ? previewLocation.latitude : -23.55052, longitude: frontendPreview ? previewLocation.longitude : -46.633308 }),
     onSuccess: () => { setPlaceLabel(""); setPlaceAddress(""); qc.invalidateQueries({ queryKey: ["saved-places"] }); },
     onError: (e: any) => setMsg(e?.message || "Não foi possível salvar o local."),
   });
@@ -101,7 +102,7 @@ export default function Conta() {
           <Input label="Novo local (apelido)" value={placeLabel} onChangeText={setPlaceLabel} placeholder="Ex.: Casa" />
           <Input label="Endereço" value={placeAddress} onChangeText={setPlaceAddress} placeholder="Rua, número, bairro" />
           <Button title="Adicionar local" variant="secondary" onPress={() => addPlace.mutate()} loading={addPlace.isPending} disabled={!placeLabel.trim() || !placeAddress.trim()} />
-          <Text style={styles.note}>Coordenadas de demonstração são usadas quando o geocoding não está configurado.</Text>
+          <Text style={styles.note}>Endereços em prévia usam coordenadas de demonstração.</Text>
         </View>
       </Card>
 

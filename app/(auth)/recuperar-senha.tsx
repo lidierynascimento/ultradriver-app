@@ -1,4 +1,5 @@
-﻿import React, { useState } from "react";
+import { frontendPreview } from "../../src/preview/mode";
+import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { useSignIn } from "@clerk/clerk-expo";
 import { useRouter } from "expo-router";
@@ -6,7 +7,11 @@ import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { colors, font } from "../../src/theme/tokens";
 
-export default function RecuperarSenha() {
+export default function Screen() {
+  return frontendPreview ? <View style={{ flex: 1, padding: 32, justifyContent: "center" }}><Text>Disponível ao conectar o Clerk.</Text><PreviewBack /></View> : <RealRecuperarSenha />;
+}
+
+function RealRecuperarSenha() {
   const { signIn, isLoaded } = useSignIn();
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -74,3 +79,8 @@ const styles = StyleSheet.create({
   okBox: { backgroundColor: "#ECFDF3", borderRadius: 12, padding: 12, marginBottom: 14 },
   okText: { color: "#067647", fontFamily: font.regular, fontSize: 13 },
 });
+
+function PreviewBack() {
+  const router = useRouter();
+  return <Button title="Voltar ao login" onPress={() => router.replace("/(auth)/login")} />;
+}
