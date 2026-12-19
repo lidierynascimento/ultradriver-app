@@ -14,6 +14,7 @@ let profile = { fullName: "Passageiro Ultra Driver", phone: "", email: "demo@ult
 let saved: SavedPlace[] = [];
 let trips: Trip[] = [];
 let nextId = 1;
+const tickets: { category: string; message: string; protocol: string }[] = [];
 export function setPreviewProfile(name: string, email: string) { profile = { ...profile, fullName: name, email }; }
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -42,6 +43,9 @@ export async function previewRequest<T>(path: string, init: RequestInit): Promis
     } else result = { items: saved };
   } else if (route.startsWith("/saved-places/") && method === "DELETE") {
     saved = saved.filter(p => p.id !== route.split("/")[2]); result = null;
+  } else if (route === "/support/tickets" && method === "POST") {
+    const ticket = { category: body.category, message: body.message, protocol: `UD-DEMO-${String(nextId++).padStart(5, "0")}` };
+    tickets.push(ticket); result = ticket;
   } else if (route === "/maps/places") {
     const query = normalize(url.searchParams.get("query") || "");
     result = { items: places.filter(p => normalize(p.name + " " + p.address).includes(query)) };
