@@ -7,13 +7,14 @@ import { colors, font } from "../../src/theme/tokens";
 import { supportApi, type TicketCategory } from "../../src/services/support";
 import { frontendPreview } from "../../src/preview/mode";
 import { Button } from "../../src/components/Button";
+import { TrafficSign } from "../../src/components/TrafficSign";
 
 const options = [
-  { id: "sos", title: "SOS", description: "Preciso de ajuda urgente", icon: Shield },
-  { id: "objeto", title: "Esqueci algo na viagem", description: "Relatar objeto perdido", icon: BriefcaseBusiness },
-  { id: "anunciar", title: "Quero anunciar", description: "Falar sobre publicidade", icon: FileText },
-  { id: "parceiro", title: "Quero ser parceiro", description: "Enviar interesse em parceria", icon: User },
-  { id: "denuncia", title: "Denúncias", description: "Relatar uma irregularidade ou conduta inadequada", icon: ShieldAlert },
+  { id: "sos", title: "SOS", description: "Preciso de ajuda urgente", icon: Shield, shape: "triangle" },
+  { id: "objeto", title: "Esqueci algo na viagem", description: "Relatar objeto perdido", icon: BriefcaseBusiness, shape: "circle" },
+  { id: "anunciar", title: "Quero anunciar", description: "Falar sobre publicidade", icon: FileText, shape: "square" },
+  { id: "parceiro", title: "Quero ser parceiro", description: "Enviar interesse em parceria", icon: User, shape: "circle" },
+  { id: "denuncia", title: "Denúncias", description: "Relatar uma irregularidade ou conduta inadequada", icon: ShieldAlert, shape: "triangle" },
 ] as const;
 
 export default function Ajuda() {
@@ -46,14 +47,14 @@ export default function Ajuda() {
       <Text style={s.title}>Ajuda</Text>
       <Text style={s.subtitle}>Suporte Ultra Driver</Text>
       <Pressable onPress={() => open(null)} accessibilityRole="button" style={s.contact}>
-        <View style={s.contactIcon}><Mail size={23} color={colors.black} /></View>
+        <TrafficSign shape="square" icon={Mail} />
         <View style={{ flex: 1 }}><Text style={s.contactTitle}>Fale conosco</Text><Text style={s.contactSub}>Abrir um chamado para o suporte</Text></View>
         <ChevronRight size={20} color={colors.black} />
       </Pressable>
       <Text style={s.section}>Como podemos ajudar?</Text>
-      {options.map(({ id, title, description, icon: Icon }) => (
+      {options.map(({ id, title, description, icon: Icon, shape }) => (
         <Pressable key={id} onPress={() => open(id)} accessibilityRole="button" style={s.item}>
-          <View style={[s.optionIcon, id === "sos" && s.sosIcon]}><Icon size={22} color={id === "sos" ? "#B42318" : colors.black} /></View>
+          <TrafficSign shape={shape} icon={Icon} />
           <View style={{ flex: 1 }}><Text style={s.optionTitle}>{title}</Text><Text style={s.optionSub}>{description}</Text></View>
           <ChevronRight size={19} color={colors.black} />
         </Pressable>
@@ -70,7 +71,7 @@ export default function Ajuda() {
             {!category ? <>
               <Text style={s.subtitle}>Escolha o motivo do chamado.</Text>
               {options.map(o => <Pressable key={o.id} style={s.item} onPress={() => setCategory(o.id)}>
-                <o.icon size={22} color={colors.black} /><Text style={[s.optionTitle, { flex: 1 }]}>{o.title}</Text><ChevronRight size={19} color={colors.black} />
+                <TrafficSign shape={o.shape} icon={o.icon} size={40} /><Text style={[s.optionTitle, { flex: 1 }]}>{o.title}</Text><ChevronRight size={19} color={colors.black} />
               </Pressable>)}
             </> : <>
               <Text style={s.subtitle}>Descreva o que aconteceu para nossa equipe.</Text>
