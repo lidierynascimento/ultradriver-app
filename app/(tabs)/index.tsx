@@ -39,7 +39,7 @@ export default function Home() {
     <SafeAreaView style={s.safe} edges={["top", "left", "right"]}>
       <View style={s.header}>
           <Image source={require("../../assets/images/logo-ultradriver.png")} style={s.logo} resizeMode="contain" />
-          <Pressable onPress={() => router.push("/(tabs)/conta")} accessibilityLabel="Abrir conta">
+          <Pressable onPress={() => router.push("/conta")} accessibilityLabel="Abrir conta">
             <Image source={user?.imageUrl ? { uri: user.imageUrl } : require("../../assets/images/home/avatar.png")} style={s.avatar} />
           </Pressable>
       </View>

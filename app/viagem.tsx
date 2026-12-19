@@ -191,7 +191,7 @@ export default function Home() {
 
       <View style={[styles.topBar, { top: insets.top + 10 }]}>
         <View style={styles.brandPill}><Text style={styles.brandPillText}>Ultra Driver</Text></View>
-        <TouchableOpacity style={styles.roundBtn} onPress={() => router.push("/(tabs)/conta")} accessibilityLabel="Perfil">
+        <TouchableOpacity style={styles.roundBtn} onPress={() => router.push("/conta")} accessibilityLabel="Perfil">
           <Text style={{ fontFamily: font.bold, color: colors.black }}>U</Text>
         </TouchableOpacity>
       </View>

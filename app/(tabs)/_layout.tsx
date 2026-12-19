@@ -1,6 +1,6 @@
 import React from "react";
 import { Tabs } from "expo-router";
-import { Home, Wallet, Clock, User, type LucideIcon } from "lucide-react-native";
+import { Home, Wallet, Clock, CircleHelp, type LucideIcon } from "lucide-react-native";
 import { View, StyleSheet } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { colors, font } from "../../src/theme/tokens";
@@ -48,7 +48,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: "Início", tabBarIcon: ({ color, focused }) => <TrafficTabIcon icon={Home} focused={focused} color={String(color)} /> }} />
       <Tabs.Screen name="carteira" options={{ title: "Carteira", tabBarIcon: ({ color, focused }) => <TrafficTabIcon icon={Wallet} focused={focused} color={String(color)} /> }} />
       <Tabs.Screen name="atividades" options={{ title: "Atividades", tabBarIcon: ({ color, focused }) => <TrafficTabIcon icon={Clock} focused={focused} color={String(color)} /> }} />
-      <Tabs.Screen name="conta" options={{ title: "Conta", tabBarIcon: ({ color, focused }) => <TrafficTabIcon icon={User} focused={focused} color={String(color)} /> }} />
+      <Tabs.Screen name="ajuda" options={{ title: "Ajuda", tabBarIcon: ({ color, focused }) => <TrafficTabIcon icon={CircleHelp} focused={focused} color={String(color)} /> }} />
     </Tabs>
   );
 }

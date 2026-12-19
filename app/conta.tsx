@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, Alert, RefreshControl } from "react-native";
-import { frontendPreview } from "../../src/preview/mode";
-import { previewLocation } from "../../src/preview/data";
-import { useSession } from "../../src/auth/Session";
+import { frontendPreview } from "../src/preview/mode";
+import { previewLocation } from "../src/preview/data";
+import { useSession } from "../src/auth/Session";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { colors, font } from "../../src/theme/tokens";
-import { Card } from "../../src/components/UI";
-import { Input } from "../../src/components/Input";
-import { Button } from "../../src/components/Button";
-import { meApi, placesApi } from "../../src/services/endpoints";
-import { LogOut, User, MapPin, Shield, FileText, Trash2, Plus } from "lucide-react-native";
+import { colors, font } from "../src/theme/tokens";
+import { Card } from "../src/components/UI";
+import { Input } from "../src/components/Input";
+import { Button } from "../src/components/Button";
+import { meApi, placesApi } from "../src/services/endpoints";
+import { ArrowLeft, LogOut, User, MapPin, Shield, FileText, Trash2, Plus } from "lucide-react-native";
 
 export default function Conta() {
   const { signOut, user } = useSession();
@@ -63,6 +63,9 @@ export default function Conta() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, paddingTop: 64 }}
       refreshControl={<RefreshControl refreshing={meQ.isFetching || placesQ.isFetching} onRefresh={() => { meQ.refetch(); placesQ.refetch(); }} />}>
+      <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Voltar" style={{ alignSelf: "flex-start", padding: 8, marginBottom: 12 }}>
+        <ArrowLeft size={24} color={colors.black} />
+      </Pressable>
       <Text style={styles.title}>Conta</Text>
       <Text style={styles.subtitle}>Seu perfil e preferências</Text>
 
