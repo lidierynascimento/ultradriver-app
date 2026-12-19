@@ -123,6 +123,7 @@ export default function Conta() {
 }
 
 const styles = StyleSheet.create({
+  cardGap: { marginBottom: 12 },
   container: { flex: 1, backgroundColor: colors.bg },
   title: { fontSize: 30, fontFamily: font.bold, color: colors.black },
   subtitle: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 4, marginBottom: 18 },

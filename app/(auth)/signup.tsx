@@ -1,11 +1,11 @@
-﻿import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from "react-native";
+import React, { useState } from "react";
+import { View, Text, Image, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from "react-native";
 import { useSignUp } from "@clerk/clerk-expo";
 import { useRouter, Link } from "expo-router";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { colors, font, spacing } from "../../src/theme/tokens";
-import { Check } from "lucide-react-native";
+import { Check, User, Mail, Lock } from "lucide-react-native";
 
 export default function Signup() {
   const { signUp, isLoaded } = useSignUp();
@@ -53,15 +53,16 @@ export default function Signup() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Image source={require("../../assets/images/logo-ultradriver.png")} style={styles.logo} resizeMode="contain" />
         <Text style={styles.title}>Criar conta</Text>
-        <Text style={styles.subtitle}>Comece a se mover com a Ultra Driver</Text>
+        <Text style={styles.subtitle}>Cadastre-se para começar</Text>
 
         {error ? <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View> : null}
 
-        <Input label="Nome completo" value={fullName} onChangeText={setFullName} placeholder="Seu nome" />
-        <Input label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="seu@email.com" />
-        <Input label="Telefone (com DDD)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="(11) 99999-9999" />
-        <Input label="Senha" value={password} onChangeText={setPassword} placeholder="Mínimo 8 caracteres" secureTextEntry secureToggle />
+        <Input left={<User size={20} color="#222" />} label="Nome completo" value={fullName} onChangeText={setFullName} placeholder="Digite seu nome completo" />
+        <Input left={<Mail size={20} color="#222" />} label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="Digite seu e-mail" />
+        <Input label="Telefone (com DDD)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="Digite seu telefone" />
+        <Input left={<Lock size={20} color="#222" />} label="Senha" value={password} onChangeText={setPassword} placeholder="Mínimo 8 caracteres" secureTextEntry secureToggle />
         <Input label="Confirmar senha" value={confirm} onChangeText={setConfirm} placeholder="Repita a senha" secureTextEntry secureToggle />
 
         <CheckRow checked={terms} onPress={() => setTerms((v) => !v)} label="Li e aceito os Termos de uso" />
@@ -70,7 +71,7 @@ export default function Signup() {
         <Button title="Criar conta" onPress={onSubmit} loading={loading} style={styles.submitBtn} />
 
         <View style={styles.footerRow}>
-          <Text style={styles.footerText}>Já tem conta? </Text>
+          <Text style={styles.footerText}>Já tem uma conta? </Text>
           <Link href="/(auth)/login" asChild>
             <TouchableOpacity><Text style={styles.linkBold}>Entrar</Text></TouchableOpacity>
           </Link>
@@ -91,8 +92,9 @@ function CheckRow({ checked, onPress, label }: { checked: boolean; onPress: () =
 
 const styles = StyleSheet.create({
   container: { padding: 24, paddingTop: 64, paddingBottom: 40 },
-  title: { fontSize: 30, fontFamily: font.bold, color: colors.black },
-  subtitle: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 6, marginBottom: 24 },
+  logo: { width: 190, height: 70, alignSelf: "center", marginBottom: 24 },
+  title: { textAlign: "center", fontSize: 30, fontFamily: font.bold, color: colors.black },
+  subtitle: { textAlign: "center", fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 6, marginBottom: 24 },
   errorBox: { backgroundColor: "#FDECEC", borderRadius: 12, padding: 12, marginBottom: 14 },
   errorText: { color: "#B42318", fontFamily: font.regular, fontSize: 13 },
   checkRow: { flexDirection: "row", alignItems: "center", marginBottom: 10 },

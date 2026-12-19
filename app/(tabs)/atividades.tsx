@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { tripsApi } from "../../src/services/endpoints";
@@ -59,7 +59,7 @@ export default function Atividades() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, paddingTop: 64 }}
-      refreshControl={<RefreshControl refreshing={q.isFetching} onRefresh={() => q.refetch()} />}>
+      refreshControl={<RefreshControl refreshing={q.isFetching} onRefresh={() => { void q.refetch(); }} />}>
       <Text style={styles.title}>Atividades</Text>
       <Text style={styles.subtitle}>Suas corridas e histórico</Text>
 
@@ -82,6 +82,7 @@ export default function Atividades() {
 }
 
 const styles = StyleSheet.create({
+  cardGap: { marginBottom: 12 },
   container: { flex: 1, backgroundColor: colors.bg },
   title: { fontSize: 30, fontFamily: font.bold, color: colors.black },
   subtitle: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 4, marginBottom: 18 },

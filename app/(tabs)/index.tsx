@@ -1,321 +1,131 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList, ActivityIndicator, Platform, Alert, ScrollView } from "react-native";
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE, Region } from "react-native-maps";
-
-const Map = MapView as any;
-const MapMarker = Marker as any;
-const RouteLine = Polyline as any;
-import * as Location from "expo-location";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LocateFixed, Search, MapPin, Navigation, X, Clock } from "lucide-react-native";
-import { colors, font, radius, spacing } from "../../src/theme/tokens";
-import { Button } from "../../src/components/Button";
-import { Card } from "../../src/components/UI";
-import { mapsApi, tripsApi } from "../../src/services/endpoints";
-import { formatBRL } from "../../src/services/format";
-import { hasGoogleMapsKey, config } from "../../src/services/config";
+import React, { useState } from "react";
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { BookOpen, BriefcaseBusiness, ChevronRight, GraduationCap, Search, X } from "lucide-react-native";
 import { useRouter } from "expo-router";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { Trip } from "../../src/types";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth, useUser } from "@clerk/clerk-expo";
+import { useQuery } from "@tanstack/react-query";
+import { placesApi } from "../../src/services/endpoints";
+import { font } from "../../src/theme/tokens";
 
-type Place = { name: string; address: string; lat: number; lng: number };
-const CATEGORIES = [
-  { id: "ultra", name: "Ultra", desc: "Econômico", mult: 1 },
-  { id: "confort", name: "Confort", desc: "Mais espaço", mult: 1.35 },
-  { id: "moto", name: "Moto", desc: "Rápido", mult: 0.7 },
-];
-
-const STATUS_MSG: Record<string, string> = {
-  searching_driver: "Buscando motorista...",
-  driver_found: "Motorista encontrado!",
-  driver_en_route: "Motorista a caminho",
-  in_progress: "Viagem em andamento",
-  completed: "Viagem concluída",
-  cancelled: "Viagem cancelada",
-};
+const categories = [
+  { id: "ultra", name: "Popular", image: require("../../assets/images/home/category-popular.webp"), available: true },
+  { id: "premium", name: "Premium", image: require("../../assets/images/home/category-premium.webp"), available: false },
+  { id: "mulher", name: "Mulher", image: require("../../assets/images/home/category-woman.webp"), available: false },
+  { id: "pet", name: "Pet", image: require("../../assets/images/home/category-pet.webp"), available: false },
+  { id: "moto", name: "Moto", image: require("../../assets/images/home/category-moto.webp"), available: true },
+  { id: "entregas", name: "Entregas", image: require("../../assets/images/home/category-entregas.webp"), available: false },
+] as const;
 
 export default function Home() {
-  const insets = useSafeAreaInsets();
-  const mapRef = useRef<MapView>(null);
   const router = useRouter();
-  const qc = useQueryClient();
-  const [region, setRegion] = useState<Region>({ latitude: -23.55052, longitude: -46.633308, latitudeDelta: 0.04, longitudeDelta: 0.04 });
-  const [origin, setOrigin] = useState<Place | null>(null);
-  const [destination, setDestination] = useState<Place | null>(null);
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Place[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [focus, setFocus] = useState<"origin" | "destination" | null>(null);
-  const [category, setCategory] = useState("ultra");
-  const [estimate, setEstimate] = useState<{ distanceMeters: number; durationSeconds: number; priceCents: number; polyline: string | null; warning?: string } | null>(null);
-  const [estimating, setEstimating] = useState(false);
-  const [activeTrip, setActiveTrip] = useState<Trip | null>(null);
-  const [locError, setLocError] = useState<string | null>(null);
-
-  useEffect(() => { (async () => {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== "granted") { setLocError("Permissão de localização negada. Ative para ver motoristas próximos."); return; }
-    const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-    const r = { latitude: loc.coords.latitude, longitude: loc.coords.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 };
-    setRegion(r);
-    setOrigin({ name: "Minha localização", address: "Localização atual", lat: r.latitude, lng: r.longitude });
-    mapRef.current?.animateToRegion(r, 600);
-  })(); }, []);
-
-  useEffect(() => {
-    if (!query || query.length < 3 || !focus) { setResults([]); return; }
-    const t = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const res = await mapsApi.search(query);
-        setResults(res.items || []);
-      } catch { setResults([]); }
-      finally { setSearching(false); }
-    }, 350);
-    return () => clearTimeout(t);
-  }, [query, focus]);
-
-  useEffect(() => { (async () => {
-    if (!origin || !destination) { setEstimate(null); return; }
-    setEstimating(true);
-    try {
-      const e = await mapsApi.estimate({ origin: { lat: origin.lat, lng: origin.lng }, destination: { lat: destination.lat, lng: destination.lng }, category });
-      setEstimate(e);
-    } catch { setEstimate(null); }
-    finally { setEstimating(false); }
-  })(); }, [origin?.lat, origin?.lng, destination?.lat, destination?.lng, category]);
-
-  // poll active trip
-  useEffect(() => {
-    if (!activeTrip) return;
-    if (["completed", "cancelled"].includes(activeTrip.status)) return;
-    const t = setInterval(async () => {
-      try {
-        const fresh = await tripsApi.get(activeTrip.id);
-        setActiveTrip(fresh);
-        if (["completed", "cancelled"].includes(fresh.status)) qc.invalidateQueries({ queryKey: ["trips"] });
-      } catch {}
-    }, 4000);
-    return () => clearInterval(t);
-  }, [activeTrip?.id, activeTrip?.status]);
-
-  const requestTrip = async () => {
-    if (!origin || !destination) return;
-    try {
-      const trip = await tripsApi.create({
-        origin: { address: origin.address || origin.name, lat: origin.lat, lng: origin.lng },
-        destination: { address: destination.address || destination.name, lat: destination.lat, lng: destination.lng },
-        category,
-        distanceMeters: estimate?.distanceMeters,
-        durationSeconds: estimate?.durationSeconds,
-        routePolyline: estimate?.polyline ?? undefined,
-      });
-      setActiveTrip(trip);
-      qc.invalidateQueries({ queryKey: ["trips"] });
-    } catch (e: any) {
-      Alert.alert("Não foi possível solicitar", e.message || "Tente novamente.");
+  const { isSignedIn } = useAuth();
+  const { user } = useUser();
+  const [selected, setSelected] = useState<string>("ultra");
+  const [modal, setModal] = useState<"guia" | "rotas" | null>(null);
+  const [routeLabel, setRouteLabel] = useState("Estudos");
+  const saved = useQuery({ queryKey: ["saved-places"], queryFn: placesApi.list, enabled: !!isSignedIn && modal === "rotas" });
+  const search = (busca?: string) => {
+    const category = categories.find(c => c.id === selected);
+    if (!category?.available) {
+      Alert.alert("Categoria indisponível", "Esta categoria ainda não está disponível para solicitação.");
+      return;
     }
+    setModal(null);
+    router.push({ pathname: "/viagem", params: { categoria: selected, ...(busca !== undefined ? { busca } : {}) } });
   };
-
-  const cancelTrip = async () => {
-    if (!activeTrip) return;
-    try { const t = await tripsApi.cancel(activeTrip.id); setActiveTrip(t); } catch (e: any) { Alert.alert("Erro", e.message); }
-  };
-  const advanceDemo = async () => {
-    if (!activeTrip) return;
-    try { const t = await tripsApi.demoAdvance(activeTrip.id); setActiveTrip(t); } catch (e: any) { Alert.alert("Demo", e.message); }
-  };
-
-  const centerOnMe = async () => {
-    try {
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const r = { latitude: loc.coords.latitude, longitude: loc.coords.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 };
-      mapRef.current?.animateToRegion(r, 500);
-      if (!origin) setOrigin({ name: "Minha localização", address: "Localização atual", lat: r.latitude, lng: r.longitude });
-    } catch { Alert.alert("Localização", "Não foi possível obter sua localização."); }
-  };
-
-  const selectPlace = (p: Place) => {
-    if (focus === "origin") setOrigin(p); else setDestination(p);
-    setQuery(""); setResults([]); setFocus(null);
-    mapRef.current?.animateToRegion({ latitude: p.lat, longitude: p.lng, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 500);
-  };
-
-  const routeCoords = useMemo(() => {
-    if (!origin || !destination) return [];
-    // simple straight line fallback when no polyline decode; backend provides polyline (not decoded here for simplicity)
-    return [
-      { latitude: origin.lat, longitude: origin.lng },
-      { latitude: destination.lat, longitude: destination.lng },
-    ];
-  }, [origin, destination]);
-
-  const showMap = hasGoogleMapsKey();
+  const openRoute = (label: string) => { setRouteLabel(label); setModal("rotas"); };
   return (
-    <View style={styles.container}>
-      {showMap ? (
-        <Map ref={mapRef} style={StyleSheet.absoluteFill} provider={PROVIDER_GOOGLE} initialRegion={region} showsUserLocation showsMyLocationButton={false}>
-          {origin ? <MapMarker coordinate={{ latitude: origin.lat, longitude: origin.lng }} title="Origem" pinColor={colors.limeDark} /> : null}
-          {destination ? <MapMarker coordinate={{ latitude: destination.lat, longitude: destination.lng }} title="Destino" pinColor={colors.black} /> : null}
-          {routeCoords.length === 2 ? <RouteLine coordinates={routeCoords} strokeColor={colors.black} strokeWidth={4} /> : null}
-        </Map>
-      ) : (
-        <View style={[StyleSheet.absoluteFill, styles.mapFallback]}>
-          <MapPin size={40} color={colors.limeDark} />
-          <Text style={styles.fallbackTitle}>Mapa aguardando configuração</Text>
-          <Text style={styles.fallbackText}>Defina EXPO_PUBLIC_GOOGLE_MAPS_API_KEY no .env e configure as chaves no Google Cloud (Maps SDK Android/iOS). O restante do app pode ser testado.</Text>
+    <SafeAreaView style={s.safe} edges={["top", "left", "right"]}>
+      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+        <View style={s.header}>
+          <Image source={require("../../assets/images/logo-ultradriver.png")} style={s.logo} resizeMode="contain" />
+          <Pressable onPress={() => router.push("/(tabs)/conta")} accessibilityLabel="Abrir conta">
+            <Image source={user?.imageUrl ? { uri: user.imageUrl } : require("../../assets/images/home/avatar.png")} style={s.avatar} />
+          </Pressable>
         </View>
-      )}
-
-      <View style={[styles.topBar, { top: insets.top + 10 }]}>
-        <View style={styles.brandPill}><Text style={styles.brandPillText}>Ultra Driver</Text></View>
-        <TouchableOpacity style={styles.roundBtn} onPress={() => router.push("/(tabs)/conta")} accessibilityLabel="Perfil">
-          <Text style={{ fontFamily: font.bold, color: colors.black }}>U</Text>
-        </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity style={[styles.locateBtn, { bottom: activeTrip ? 360 : 340 }]} onPress={centerOnMe} accessibilityLabel="Centralizar localização">
-        <LocateFixed size={22} color={colors.black} />
-      </TouchableOpacity>
-
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        {activeTrip && !["completed", "cancelled"].includes(activeTrip.status) ? (
-          <View>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>{STATUS_MSG[activeTrip.status] || activeTrip.status}</Text>
-            <Text style={styles.sheetSub}>{activeTrip.originAddress} → {activeTrip.destinationAddress}</Text>
-            {activeTrip.driverName ? <Text style={styles.driver}>Motorista (demo): {activeTrip.driverName} • {activeTrip.driverVehicle} • {activeTrip.driverPlate}</Text> : null}
-            <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
-              <View style={{ flex: 1 }}><Button title="Cancelar" onPress={cancelTrip} variant="outline" /></View>
-              {process.env.NODE_ENV !== "production" ? <View style={{ flex: 1 }}><Button title="Avançar (demo)" onPress={advanceDemo} /></View> : null}
+        <Pressable style={s.search} onPress={() => search()} accessibilityRole="button" accessibilityLabel="Para onde vamos?">
+          <Search color="#0D0D0D" size={27} strokeWidth={2.5} />
+          <Text style={s.searchText}>Para onde vamos?</Text>
+        </Pressable>
+        <Pressable onPress={() => setModal("guia")} accessibilityRole="button" accessibilityLabel="Conheça a Ultra Driver, Guia" style={s.banner}>
+          <Image source={require("../../assets/images/home/guia.png")} style={s.bannerImage} resizeMode="cover" />
+        </Pressable>
+        <View style={s.dots}><View style={[s.dot, s.dotActive]} /><View style={s.dot} /></View>
+        <Text style={s.heading}>Categorias</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categoryRow} style={s.categoryScroll}>
+          {categories.map(c => (
+            <Pressable key={c.id} onPress={() => setSelected(c.id)} accessibilityRole="button" accessibilityState={{ selected: selected === c.id }} style={[s.category, selected === c.id && s.categorySelected]}>
+              <Image source={c.image} style={s.vehicle} resizeMode="contain" />
+              <Text style={s.categoryText}>{c.name}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <Text style={[s.heading, s.routesHeading]}>Rotas</Text>
+        <View style={s.routeRow}>
+          <Pressable style={s.route} onPress={() => openRoute("Estudos")}>
+            <GraduationCap size={25} color="#111" strokeWidth={2.2} />
+            <Text style={s.routeText}>Estudos</Text><ChevronRight size={19} color="#111" />
+          </Pressable>
+          <Pressable style={s.route} onPress={() => openRoute("Trabalho")}>
+            <BriefcaseBusiness size={24} color="#111" strokeWidth={2.2} />
+            <Text style={s.routeText}>Trabalho</Text><ChevronRight size={19} color="#111" />
+          </Pressable>
+        </View>
+      </ScrollView>
+      <Modal visible={modal !== null} transparent animationType="fade" onRequestClose={() => setModal(null)}>
+        <View style={s.overlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setModal(null)} accessibilityLabel="Fechar" />
+          <View style={s.dialog}>
+            <View style={s.dialogHeader}>
+              {modal === "guia" ? <BookOpen color="#111" size={24} /> : <GraduationCap color="#111" size={24} />}
+              <Text style={s.dialogTitle}>{modal === "guia" ? "Guia Ultra Driver" : routeLabel}</Text>
+              <Pressable onPress={() => setModal(null)} accessibilityLabel="Fechar"><X color="#111" size={24} /></Pressable>
             </View>
-            <Text style={styles.demoNote}>Ambiente de demonstração: progressão simulada.</Text>
+            {modal === "guia" ? <Text style={s.dialogText}>Escolha uma categoria, busque seu destino e confira a estimativa antes de solicitar sua viagem. Acompanhe suas viagens em Atividades.</Text> : <>
+              {saved.data?.items?.filter((p: any) => String(p.label).toLowerCase() === routeLabel.toLowerCase()).map((p: any) =>
+                <Pressable key={p.id} onPress={() => search(p.address)} style={s.saved}><Text style={s.routeText}>{p.address}</Text></Pressable>
+              )}
+              <Text style={s.dialogText}>Busque o endereço de {routeLabel.toLowerCase()} para planejar sua rota.</Text>
+              <Pressable style={s.action} onPress={() => search(routeLabel)}><Text style={s.actionText}>Buscar endereço</Text></Pressable>
+            </>}
           </View>
-        ) : (
-          <View>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Para onde vamos?</Text>
-            {locError ? <Text style={styles.warn}>{locError}</Text> : null}
-
-            <TouchableOpacity style={styles.searchRow} onPress={() => { setFocus("destination"); setQuery(""); }}>
-              <Search size={18} color={colors.muted} />
-              <Text style={[styles.searchPlaceholder, destination && { color: colors.text }]} numberOfLines={1}>
-                {destination ? destination.address || destination.name : "Buscar destino"}
-              </Text>
-              {destination ? <TouchableOpacity onPress={() => { setDestination(null); setEstimate(null); }}><X size={18} color={colors.muted} /></TouchableOpacity> : null}
-            </TouchableOpacity>
-
-            {focus ? (
-              <View style={styles.searchBox}>
-                <TextInput
-                  autoFocus
-                  placeholder={focus === "origin" ? "Origem" : "Destino"}
-                  value={query}
-                  onChangeText={setQuery}
-                  style={styles.searchInput}
-                  placeholderTextColor="#9AA09A"
-                />
-                {searching ? <ActivityIndicator color={colors.limeDark} /> : null}
-                {results.map((r, i) => (
-                  <TouchableOpacity key={i} style={styles.resultRow} onPress={() => selectPlace(r)}>
-                    <MapPin size={16} color={colors.limeDark} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.resultName}>{r.name}</Text>
-                      <Text style={styles.resultAddr} numberOfLines={1}>{r.address}</Text>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-                {!searching && query.length >= 3 && results.length === 0 ? <Text style={styles.muted}>Nenhum resultado. Verifique a chave do Google no backend.</Text> : null}
-                <TouchableOpacity onPress={() => { setFocus(null); setQuery(""); setResults([]); }}><Text style={styles.link}>Fechar busca</Text></TouchableOpacity>
-              </View>
-            ) : null}
-
-            <View style={styles.quickRow}>
-              <QuickChip label="Casa" onPress={() => { setFocus("destination"); setQuery("Casa"); }} />
-              <QuickChip label="Trabalho" onPress={() => { setFocus("destination"); setQuery("Trabalho"); }} />
-              <QuickChip label="Origem: atual" onPress={centerOnMe} />
-            </View>
-
-            {destination ? (
-              <View style={{ marginTop: 10 }}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-                  {CATEGORIES.map((c) => {
-                    const sel = c.id === category;
-                    const price = estimate ? Math.round(estimate.priceCents * c.mult) : null;
-                    return (
-                      <TouchableOpacity key={c.id} onPress={() => setCategory(c.id)} style={[styles.catCard, sel && styles.catCardSel]}>
-                        <Text style={styles.catName}>{c.name}</Text>
-                        <Text style={styles.catDesc}>{c.desc}</Text>
-                        <Text style={styles.catPrice}>{price ? formatBRL(price) : "—"}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-                <View style={styles.estimateRow}>
-                  <Clock size={14} color={colors.muted} />
-                  <Text style={styles.estimateText}>
-                    {estimating ? "Calculando..." : estimate ? `${(estimate.distanceMeters/1000).toFixed(1)} km • ${Math.round(estimate.durationSeconds/60)} min` : "Selecione origem e destino"}
-                  </Text>
-                </View>
-                {estimate?.warning ? <Text style={styles.warn}>{estimate.warning}</Text> : null}
-                <Button title={estimating ? "Calculando..." : "Solicitar viagem"} onPress={requestTrip} disabled={!origin || !destination || estimating} style={styles.requestBtn} />
-              </View>
-            ) : null}
-
-            {activeTrip && ["completed","cancelled"].includes(activeTrip.status) ? (
-              <View style={styles.doneBox}>
-                <Text style={styles.doneText}>{STATUS_MSG[activeTrip.status]} {activeTrip.isDemo ? "(demo)" : ""}</Text>
-                <TouchableOpacity onPress={() => { setActiveTrip(null); setDestination(null); setEstimate(null); }}><Text style={styles.link}>Nova viagem</Text></TouchableOpacity>
-              </View>
-            ) : null}
-          </View>
-        )}
-      </View>
-    </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
   );
 }
 
-function QuickChip({ label, onPress }: { label: string; onPress: () => void }) {
-  return <TouchableOpacity onPress={onPress} style={styles.chip}><Text style={styles.chipText}>{label}</Text></TouchableOpacity>;
-}
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  mapFallback: { backgroundColor: "#EEF2E8", alignItems: "center", justifyContent: "center", padding: 32 },
-  fallbackTitle: { fontFamily: font.semibold, fontSize: 18, color: colors.text, marginTop: 12, textAlign: "center" },
-  fallbackText: { fontFamily: font.regular, fontSize: 13, color: colors.muted, marginTop: 8, textAlign: "center", lineHeight: 20 },
-  topBar: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  brandPill: { backgroundColor: colors.white, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: colors.line },
-  brandPillText: { fontFamily: font.bold, color: colors.black, fontSize: 13, letterSpacing: 1 },
-  roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" },
-  locateBtn: { position: "absolute", right: 16, width: 48, height: 48, borderRadius: 24, backgroundColor: colors.white, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, elevation: 3 },
-  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingTop: 10, borderTopWidth: 1, borderColor: colors.line, elevation: 10 },
-  sheetHandle: { width: 44, height: 5, borderRadius: 3, backgroundColor: "#D9DDD5", alignSelf: "center", marginBottom: 12 },
-  sheetTitle: { fontFamily: font.bold, fontSize: 22, color: colors.black },
-  sheetSub: { fontFamily: font.regular, fontSize: 13, color: colors.muted, marginTop: 6 },
-  searchRow: { marginTop: 14, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.bg, borderRadius: 16, paddingHorizontal: 14, height: 52, borderWidth: 1, borderColor: colors.line },
-  searchPlaceholder: { flex: 1, fontFamily: font.regular, color: colors.muted, fontSize: 15 },
-  searchBox: { marginTop: 10, gap: 8 },
-  searchInput: { backgroundColor: colors.bg, borderRadius: 12, paddingHorizontal: 14, height: 46, fontFamily: font.regular, color: colors.text, borderWidth: 1, borderColor: colors.line },
-  resultRow: { flexDirection: "row", gap: 10, alignItems: "center", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
-  resultName: { fontFamily: font.medium, color: colors.text, fontSize: 14 },
-  resultAddr: { fontFamily: font.regular, color: colors.muted, fontSize: 12 },
-  quickRow: { flexDirection: "row", gap: 8, marginTop: 12 },
-  chip: { backgroundColor: "#F1F4EC", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
-  chipText: { fontFamily: font.medium, color: colors.text, fontSize: 12 },
-  catCard: { width: 110, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.white },
-  catCardSel: { borderColor: colors.limeDark, backgroundColor: "#FAFFF0" },
-  catName: { fontFamily: font.semibold, color: colors.text, fontSize: 14 },
-  catDesc: { fontFamily: font.regular, color: colors.muted, fontSize: 11, marginTop: 2 },
-  catPrice: { fontFamily: font.bold, color: colors.black, fontSize: 15, marginTop: 8 },
-  estimateRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 },
-  estimateText: { fontFamily: font.regular, color: colors.muted, fontSize: 13 },
-  warn: { fontFamily: font.regular, color: "#8A5A00", fontSize: 12, marginTop: 6 },
-  muted: { fontFamily: font.regular, color: colors.muted, fontSize: 12, marginTop: 6 },
-  link: { fontFamily: font.semibold, color: colors.black, fontSize: 13, marginTop: 8, textDecorationLine: "underline" },
-  driver: { fontFamily: font.medium, color: colors.text, fontSize: 13, marginTop: 10 },
-  demoNote: { fontFamily: font.regular, color: colors.muted, fontSize: 11, marginTop: 10 },
-  doneBox: { marginTop: 12, padding: 12, backgroundColor: "#F6F8F3", borderRadius: 12 },
-  doneText: { fontFamily: font.medium, color: colors.text },
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: "#F8F8F8" },
+  content: { paddingTop: 8, paddingBottom: 22 },
+  header: { paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20 },
+  logo: { width: 150, height: 53 },
+  avatar: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: "#FFF" },
+  search: { marginHorizontal: 12, height: 64, borderRadius: 24, backgroundColor: "#E9E9EB", flexDirection: "row", alignItems: "center", paddingHorizontal: 18, gap: 12 },
+  searchText: { fontFamily: font.bold, fontSize: 19, color: "#101010" },
+  banner: { marginHorizontal: 8, marginTop: 18, borderRadius: 20, overflow: "hidden" },
+  bannerImage: { width: "100%", aspectRatio: 906 / 326 },
+  dots: { flexDirection: "row", justifyContent: "center", gap: 8, marginTop: 9, marginBottom: 13 },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#DFDFE1" },
+  dotActive: { backgroundColor: "#B9EF00" },
+  heading: { fontFamily: font.bold, fontSize: 23, color: "#101010", marginHorizontal: 14 },
+  categoryScroll: { flexGrow: 0, marginTop: 10 },
+  categoryRow: { paddingHorizontal: 11, gap: 7 },
+  category: { width: 105, height: 105, borderRadius: 17, backgroundColor: "#EDEDEF", borderWidth: 2, borderColor: "transparent", justifyContent: "center", alignItems: "center", paddingHorizontal: 5 },
+  categorySelected: { borderColor: "#B9EF00", backgroundColor: "#F1F7DC" },
+  vehicle: { width: "100%", height: 55 },
+  categoryText: { fontFamily: font.bold, color: "#101010", fontSize: 14, marginTop: 2 },
+  routesHeading: { marginTop: 25, marginBottom: 12 },
+  routeRow: { flexDirection: "row", marginHorizontal: 10, gap: 9 },
+  route: { flex: 1, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#EDEDEF", borderRadius: 14, paddingHorizontal: 10, height: 46 },
+  routeText: { flex: 1, fontFamily: font.bold, fontSize: 14, color: "#111" },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.38)", justifyContent: "center", padding: 22 },
+  dialog: { backgroundColor: "#FFF", padding: 20, borderRadius: 22 },
+  dialogHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
+  dialogTitle: { flex: 1, fontFamily: font.bold, fontSize: 19, color: "#111" },
+  dialogText: { fontFamily: font.regular, fontSize: 14, color: "#333", marginVertical: 14 },
+  action: { backgroundColor: "#C4F000", borderRadius: 14, padding: 12, alignItems: "center" },
+  actionText: { fontFamily: font.bold, color: "#111" },
+  saved: { paddingVertical: 10 },
 });
-

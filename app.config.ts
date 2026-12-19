@@ -1,4 +1,3 @@
-﻿import "dotenv/config";
 import type { ExpoConfig } from "expo/config";
 
 const GOOGLE_MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || "";
@@ -26,7 +25,7 @@ export default ({ config }: { config: ExpoConfig }) =>
       },
       infoPlist: {
         NSLocationWhenInUseUsageDescription:
-          "Usamos sua localiza��o para mostrar motoristas e rotas pr�ximas.",
+          "Usamos sua localização para mostrar motoristas e rotas próximas.",
       },
     },
     android: {
@@ -49,7 +48,7 @@ export default ({ config }: { config: ExpoConfig }) =>
         "expo-location",
         {
           locationWhenInUsePermission:
-            "Usamos sua localiza��o para mostrar motoristas e rotas pr�ximas.",
+            "Usamos sua localização para mostrar motoristas e rotas próximas.",
         },
       ],
       ["expo-font", { fonts: [] }],

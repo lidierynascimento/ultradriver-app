@@ -1,9 +1,10 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, KeyboardAvoidingView, Platform } from "react-native";
 import { useSignIn, useSSO } from "@clerk/clerk-expo";
 import { Link, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
+import { Mail, Lock } from "lucide-react-native";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { colors, font, spacing } from "../../src/theme/tokens";
@@ -57,13 +58,13 @@ export default function Login() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Image source={require("../../assets/images/logo-ultradriver.png")} style={styles.logo} resizeMode="contain" />
-        <Text style={styles.title}>Bem-vindo</Text>
-        <Text style={styles.subtitle}>Entre para se mover com a Ultra Driver</Text>
+        <Text style={styles.title}>Entrar</Text>
+        <Text style={styles.subtitle}>Entre na sua conta</Text>
 
         {error ? <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View> : null}
 
-        <Input label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="seu@email.com" />
-        <Input label="Senha" value={password} onChangeText={setPassword} placeholder="Sua senha" secureTextEntry secureToggle />
+        <Input left={<Mail size={20} color="#222" />} label="E-mail ou telefone" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="Digite seu e-mail ou telefone" />
+        <Input left={<Lock size={20} color="#222" />} label="Senha" value={password} onChangeText={setPassword} placeholder="Digite sua senha" secureTextEntry secureToggle />
 
         <TouchableOpacity onPress={() => router.push("/(auth)/recuperar-senha")} style={{ alignSelf: "flex-end", marginBottom: 16 }}>
           <Text style={styles.link}>Esqueci minha senha</Text>
@@ -71,16 +72,10 @@ export default function Login() {
 
         <Button title="Entrar" onPress={onSignIn} loading={loading} disabled={!email || !password} />
 
-        <View style={styles.dividerRow}>
-          <View style={styles.divider} /><Text style={styles.dividerText}>ou</Text><View style={styles.divider} />
-        </View>
-
-        <Button title="Entrar com Google" onPress={onGoogle} variant="outline" />
-
         <View style={styles.footerRow}>
-          <Text style={styles.footerText}>Não tem conta? </Text>
+          <Text style={styles.footerText}>Ainda não tem conta? </Text>
           <Link href="/(auth)/signup" asChild>
-            <TouchableOpacity><Text style={styles.linkBold}>Criar conta</Text></TouchableOpacity>
+            <TouchableOpacity><Text style={styles.linkBold}>Cadastre-se</Text></TouchableOpacity>
           </Link>
         </View>
       </ScrollView>
@@ -89,8 +84,8 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 24, paddingTop: 72, paddingBottom: 40 },
-  logo: { width: 180, height: 80, alignSelf: "center", marginBottom: 16 },
+  container: { padding: 24, paddingTop: 64, paddingBottom: 40 },
+  logo: { width: 190, height: 70, alignSelf: "center", marginBottom: 32 },
   title: { fontSize: 30, fontFamily: font.bold, color: colors.black, textAlign: "center" },
   subtitle: { fontSize: 14, fontFamily: font.regular, color: colors.muted, textAlign: "center", marginTop: 6, marginBottom: 28 },
   link: { color: colors.muted, fontFamily: font.medium, fontSize: 13 },

@@ -1,4 +1,4 @@
-﻿declare module "lucide-react-native" {
+declare module "lucide-react-native" {
   import * as React from "react";
   import { SvgProps } from "react-native-svg";
   export type IconProps = SvgProps & { size?: number | string; color?: string; strokeWidth?: number };
@@ -29,6 +29,9 @@
   export const X: LucideIcon;
   export const CheckCircle2: LucideIcon;
   export const Check: LucideIcon;
+  export const BookOpen: LucideIcon;
+  export const BriefcaseBusiness: LucideIcon;
+  export const GraduationCap: LucideIcon;
   const _default: any;
   export default _default;
 }

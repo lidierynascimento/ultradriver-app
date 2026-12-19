@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { walletApi } from "../../src/services/endpoints";
@@ -63,6 +63,7 @@ export default function Carteira() {
 }
 
 const styles = StyleSheet.create({
+  cardGap: { marginBottom: 12 },
   container: { flex: 1, backgroundColor: colors.bg },
   title: { fontSize: 30, fontFamily: font.bold, color: colors.black },
   subtitle: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 4, marginBottom: 18 },
