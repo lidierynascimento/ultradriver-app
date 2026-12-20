@@ -7,8 +7,7 @@ import { colors, font } from "../../src/theme/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 function TrafficTabIcon({ icon: Icon, focused, color }: { icon: LucideIcon; focused: boolean; color: string }) {
-  if (!focused) return <Icon color={color} size={23} strokeWidth={2} />;
-  return <View style={styles.sign}><TrafficSign shape="circle" icon={Icon} size={40} /></View>;
+  return <View style={styles.sign}><TrafficSign shape="square" icon={Icon} size={50} selected={focused} /></View>;
 }
 
 export default function TabsLayout() {
@@ -22,12 +21,12 @@ export default function TabsLayout() {
       tabBarActiveBackgroundColor: "transparent",
       tabBarInactiveBackgroundColor: "transparent",
       tabBarItemStyle: { marginHorizontal: 4 },
-      tabBarIconStyle: { width: 46, height: 40 },
+      tabBarIconStyle: { width: 54, height: 50 },
       tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11, marginTop: 0 },
       tabBarStyle: {
         backgroundColor: colors.white,
         borderTopColor: colors.line,
-        height: 68 + bottomPadding,
+        height: 78 + bottomPadding,
         paddingTop: 4,
         paddingBottom: bottomPadding,
       },
@@ -41,5 +40,5 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  sign: { width: 46, height: 40, alignItems: "center", justifyContent: "center" },
+  sign: { width: 54, height: 50, alignItems: "center", justifyContent: "center" },
 });

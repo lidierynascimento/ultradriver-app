@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Check, ChevronDown, CreditCard, Wallet, X } from "lucide-react-native";
+import { Check, ChevronDown, CreditCard, Plus, Wallet, X } from "lucide-react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { walletApi } from "../../src/services/endpoints";
 import { api } from "../../src/services/api";
@@ -13,19 +13,23 @@ import { Button } from "../../src/components/Button";
 const keyTypes = ["CPF", "E-mail", "Telefone", "Chave aleatória"] as const;
 type KeyType = typeof keyTypes[number];
 type CardKind = "credito" | "debito";
-type Method = "pix" | CardKind;
 type SavedCard = { last4: string; holder: string };
-const methodNames: Record<Method, string> = { pix: "Pix", credito: "Cartão de crédito", debito: "Cartão de débito" };
+type WalletCard = SavedCard & { id: number; kind: CardKind };
+type Method = { kind: "pix" } | { kind: CardKind; cardId: number };
+const methodNames = { pix: "Pix", credito: "Cartão de crédito", debito: "Cartão de débito" };
 
 export default function Carteira() {
   const qc = useQueryClient();
   const wallet = useQuery({ queryKey: ["wallet"], queryFn: walletApi.get });
+  const nextId = useRef(1);
   const [type, setType] = useState<KeyType>("CPF");
   const [expanded, setExpanded] = useState(false);
+  const [pixOpen, setPixOpen] = useState(false);
   const [key, setKey] = useState("");
   const [identity, setIdentity] = useState<{ type: KeyType; key: string } | null>(null);
-  const [cards, setCards] = useState<Partial<Record<CardKind, SavedCard>>>({});
-  const [editing, setEditing] = useState<CardKind | null>(null);
+  const [cards, setCards] = useState<WalletCard[]>([]);
+  const [cardSheet, setCardSheet] = useState(false);
+  const [kind, setKind] = useState<CardKind>("credito");
   const [error, setError] = useState("");
   const [recharge, setRecharge] = useState(false);
   const [step, setStep] = useState<"valor" | "pagamento" | "confirmar">("valor");
@@ -35,12 +39,12 @@ export default function Carteira() {
   const [rechargeError, setRechargeError] = useState("");
 
   const topup = useMutation({
-    mutationFn: () => api.post("/wallet/topup", { amountCents: cents, method }),
+    mutationFn: () => api.post("/wallet/topup", { amountCents: cents, method: method?.kind }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["wallet"] });
       setRecharge(false);
-      const receiptIdentity = method === "pix" && identity ? `\nIdentificação Pix: ${identity.type} · ••••${identity.key.slice(-4)}` : "";
-      Alert.alert("Recibo de demonstração", `Recarga de ${formatBRL(cents)}\nForma: ${method ? methodNames[method] : ""}${receiptIdentity}\nNenhum pagamento real foi feito.`);
+      const receiptIdentity = method?.kind === "pix" && identity ? `\nIdentificação Pix: ${identity.type} · ••••${identity.key.slice(-4)}` : "";
+      Alert.alert("Recibo de demonstração", `Recarga de ${formatBRL(cents)}\nForma: ${method ? methodNames[method.kind] : ""}${receiptIdentity}\nNenhum pagamento real foi feito.`);
     },
     onError: () => setRechargeError("Não foi possível simular a recarga."),
   });
@@ -59,9 +63,15 @@ export default function Carteira() {
       : type === "Telefone" ? value.replace(/\D/g, "").length >= 10
       : value.length >= 8;
     if (!valid) { setError("Informe uma chave compatível com o tipo selecionado."); return; }
-    if (!frontendPreview) { setError("O cadastro de identificação aguarda integração com o backend."); return; }
-    setIdentity({ type, key: value }); setError(""); setKey(""); setExpanded(false);
+    if (!frontendPreview) { setError("O cadastro aguarda integração com o backend."); return; }
+    setIdentity({ type, key: value }); setError(""); setKey(""); setExpanded(false); setPixOpen(false);
   };
+  const saveCard = (card: SavedCard) => {
+    const id = nextId.current++;
+    setCards(prev => [...prev, { ...card, kind, id }]);
+    setCardSheet(false);
+  };
+  const choose = (choice: Method) => { setMethod(choice); setStep("confirmar"); };
 
   return <SafeAreaView style={s.safe} edges={["top", "left", "right"]}>
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -75,32 +85,58 @@ export default function Carteira() {
       </View>
       <Text style={s.section}>Formas de pagamento</Text>
       <View style={s.card}>
-        <Text style={s.cardTitle}>Pix</Text>
-        <Text style={s.note}>Sua chave identifica você para a emissão do recibo.</Text>
-        {identity ? <Text style={s.saved}><Check size={16} color="#397000" /> Chave cadastrada · {identity.type}</Text> : null}
-        <Text style={s.fieldLabel}>Tipo de chave Pix</Text>
-        <Pressable style={s.select} onPress={() => setExpanded(!expanded)} accessibilityRole="button" accessibilityState={{ expanded }}>
-          <Text style={s.fieldText}>{type}</Text><ChevronDown size={19} color={colors.black} />
+        <Pressable style={s.cardHeader} onPress={() => setPixOpen(!pixOpen)} accessibilityRole="button" accessibilityState={{ expanded: pixOpen }}>
+          <View style={s.methodIcon}><Wallet size={21} color={colors.black} /></View>
+          <View style={{ flex: 1 }}><Text style={s.cardTitle}>Pix</Text><Text style={s.note}>{identity ? `Identificação cadastrada · ${identity.type}` : "Identificação para recibos"}</Text></View>
+          <ChevronDown size={20} color={colors.black} style={{ transform: [{ rotate: pixOpen ? "180deg" : "0deg" }] }} />
         </Pressable>
-        {expanded ? <View style={s.options}>{keyTypes.map(t => <Pressable key={t} style={s.option} onPress={() => { setType(t); setKey(""); setExpanded(false); }}>
-          <Text style={s.fieldText}>{t}</Text>{type === t ? <Check size={18} color={colors.black} /> : null}
-        </Pressable>)}</View> : null}
-        <Text style={s.fieldLabel}>Chave Pix</Text>
-        <TextInput style={s.input} value={key} onChangeText={setKey} placeholder={`Digite sua chave (${type})`} autoCapitalize="none" />
-        {error ? <Text style={s.error}>{error}</Text> : null}
-        <Button title="Salvar chave Pix" onPress={saveIdentity} variant="outline" style={{ marginTop: 10 }} />
+        {pixOpen ? <View style={s.form}>
+          <Text style={s.fieldLabel}>Tipo de chave Pix</Text>
+          <Pressable style={s.select} onPress={() => setExpanded(!expanded)} accessibilityRole="button">
+            <Text style={s.fieldText}>{type}</Text><ChevronDown size={19} color={colors.black} />
+          </Pressable>
+          {expanded ? <View style={s.options}>{keyTypes.map(t => <Pressable key={t} style={s.option} onPress={() => { setType(t); setKey(""); setExpanded(false); }}>
+            <Text style={s.fieldText}>{t}</Text>{type === t ? <Check size={18} color={colors.black} /> : null}
+          </Pressable>)}</View> : null}
+          <Text style={s.fieldLabel}>Chave Pix</Text>
+          <TextInput style={s.input} value={key} onChangeText={setKey} placeholder={`Digite sua chave (${type})`} autoCapitalize="none" />
+          {error ? <Text style={s.error}>{error}</Text> : null}
+          <Button title="Salvar chave Pix" onPress={saveIdentity} variant="outline" style={{ marginTop: 10 }} />
+        </View> : null}
       </View>
-      {(["credito", "debito"] as const).map(kind => <View key={kind} style={s.card}>
-        <Pressable onPress={() => setEditing(editing === kind ? null : kind)} accessibilityRole="button" accessibilityState={{ expanded: editing === kind }} style={s.cardHeader}>
-          <CreditCard size={22} color={colors.black} />
-          <View style={{ flex: 1 }}><Text style={s.cardTitle}>{methodNames[kind]}</Text>
-            <Text style={s.note}>{cards[kind] ? `Cadastrado · final ${cards[kind]?.last4}` : "Cadastrar cartão"}</Text>
-          </View><ChevronDown size={20} color={colors.black} />
-        </Pressable>
-        {editing === kind ? <CardForm onSave={(card) => { setCards(prev => ({ ...prev, [kind]: card })); setEditing(null); }} /> : null}
+      {cards.map(card => <View key={card.id} style={[s.card, s.cardHeader]}>
+        <View style={s.methodIcon}><CreditCard size={21} color={colors.black} /></View>
+        <View style={{ flex: 1 }}><Text style={s.cardTitle}>{methodNames[card.kind]}</Text><Text style={s.note}>•••• {card.last4} · {card.holder}</Text></View>
+        <Pressable accessibilityLabel="Remover cartão" onPress={() => Alert.alert("Remover cartão", "Deseja remover este cartão da prévia?", [
+          { text: "Cancelar", style: "cancel" }, { text: "Remover", style: "destructive", onPress: () => setCards(prev => prev.filter(c => c.id !== card.id)) },
+        ])}><X size={20} color={colors.muted} /></Pressable>
       </View>)}
       {frontendPreview ? <Text style={s.note}>Prévia local. Use dados fictícios. Nenhum pagamento real será realizado.</Text> : null}
     </ScrollView>
+    <Pressable onPress={() => { setKind("credito"); setCardSheet(true); }} style={s.fab} accessibilityRole="button" accessibilityLabel="Adicionar cartão">
+      <Plus size={25} color={colors.black} strokeWidth={2.7} />
+    </Pressable>
+
+    <Modal visible={cardSheet} transparent animationType="slide" onRequestClose={() => setCardSheet(false)}>
+      <KeyboardAvoidingView style={s.overlay} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => setCardSheet(false)} accessibilityLabel="Fechar painel" />
+        <SafeAreaView style={s.bottomSheet} edges={["bottom", "left", "right"]}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: 24 }}>
+            <View style={s.cardHeader}><Text style={[s.cardTitle, { flex: 1, fontSize: 22 }]}>Adicionar cartão</Text>
+              <Pressable onPress={() => setCardSheet(false)} accessibilityLabel="Fechar"><X size={24} color={colors.black} /></Pressable>
+            </View>
+            <Text style={s.fieldLabel}>Tipo de cartão</Text>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {(["credito", "debito"] as const).map(k => <Pressable key={k} onPress={() => setKind(k)} accessibilityState={{ selected: kind === k }} style={[s.select, { flex: 1, justifyContent: "center" }, kind === k && s.selected]}>
+                <Text style={s.fieldText}>{k === "credito" ? "Crédito" : "Débito"}</Text>
+              </Pressable>)}
+            </View>
+            {frontendPreview ? <CardForm key={kind} onSave={saveCard} /> : <Text style={s.note}>O cadastro aguarda integração com um provedor de cartões.</Text>}
+          </ScrollView>
+        </SafeAreaView>
+      </KeyboardAvoidingView>
+    </Modal>
+
     <Modal visible={recharge} animationType="slide" onRequestClose={() => setRecharge(false)}>
       <SafeAreaView style={s.safe}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -115,20 +151,17 @@ export default function Carteira() {
             </> : step === "pagamento" ? <>
               <Text style={s.cardTitle}>Recarga de {formatBRL(cents)}</Text>
               <Text style={s.section}>Escolha como pagar</Text>
-              {(["pix", "credito", "debito"] as const).map(m => {
-                const available = m === "pix" || !!cards[m];
-                return <Pressable key={m} disabled={!available} onPress={() => { setMethod(m); setStep("confirmar"); }} style={[s.select, { marginBottom: 10 }, !available && { opacity: 0.5 }]}>
-                  <Text style={s.fieldText}>{methodNames[m]}</Text><Text style={s.note}>{m === "pix" ? "Selecionar" : available ? `Final ${cards[m]?.last4}` : "Cadastre primeiro"}</Text>
-                </Pressable>;
-              })}
-              <Button title="Alterar valor" variant="outline" onPress={() => setStep("valor")} />
+              <Pressable style={s.select} onPress={() => choose({ kind: "pix" })}><Text style={s.fieldText}>Pix</Text><Check size={18} color={colors.black} /></Pressable>
+              {cards.map(card => <Pressable key={card.id} onPress={() => choose({ kind: card.kind, cardId: card.id })} style={[s.select, { marginTop: 10 }]}>
+                <Text style={s.fieldText}>{methodNames[card.kind]}</Text><Text style={s.note}>•••• {card.last4}</Text>
+              </Pressable>)}
+              <Button title="Alterar valor" variant="outline" onPress={() => setStep("valor")} style={{ marginTop: 14 }} />
             </> : <>
               <Text style={s.cardTitle}>Confirmar recarga</Text>
               <Text style={s.value}>{formatBRL(cents)}</Text>
-              <Text style={s.note}>Pagamento por {method ? methodNames[method] : ""}</Text>
-              {method === "pix" && !identity ? <Text style={s.note}>Cadastre sua chave Pix na Carteira para identificação no recibo.</Text> : null}
-              {method === "pix" && !identity ?
-                <Button title="Cadastrar chave Pix" onPress={() => setRecharge(false)} style={{ marginTop: 16 }} /> :
+              <Text style={s.note}>Pagamento por {method ? methodNames[method.kind] : ""}</Text>
+              {method?.kind === "pix" && !identity ?
+                <><Text style={s.note}>Cadastre sua chave Pix para identificação no recibo.</Text><Button title="Cadastrar chave Pix" onPress={() => { setRecharge(false); setPixOpen(true); }} /></> :
                 frontendPreview ? <Button title="Confirmar simulação" onPress={() => topup.mutate()} loading={topup.isPending} style={{ marginTop: 16 }} /> :
                 <Text style={s.note}>Pagamento real aguarda integração com o provedor.</Text>}
               <Button title="Voltar às formas de pagamento" variant="outline" onPress={() => setStep("pagamento")} style={{ marginTop: 10 }} />
@@ -171,7 +204,14 @@ function CardForm({ onSave }: { onSave: (card: SavedCard) => void }) {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg }, content: { padding: 20, paddingBottom: 32 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14, marginBottom: 10 },
+  fab: { position: "absolute", right: 20, bottom: 16, width: 52, height: 52, borderRadius: 26, backgroundColor: "#C4F000", borderColor: "#111", borderWidth: 2, alignItems: "center", justifyContent: "center", elevation: 3 },
+  methodIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: "#E8F7B5", alignItems: "center", justifyContent: "center" },
+  addRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 12 },
+  overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.4)" },
+  bottomSheet: { maxHeight: "90%", backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden" },
+  selected: { backgroundColor: "#F3FAD9", borderColor: "#A9D500" },
+  safe: { flex: 1, backgroundColor: colors.bg }, content: { padding: 20, paddingBottom: 84 },
   title: { fontFamily: font.bold, fontSize: 30, color: colors.black, marginBottom: 18 },
   balance: { backgroundColor: "#C4F000", borderRadius: 22, padding: 22, gap: 6 },
   balanceTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
