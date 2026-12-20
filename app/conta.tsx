@@ -24,6 +24,7 @@ export default function Conta() {
   const [placeLabel, setPlaceLabel] = useState("");
   const [placeAddress, setPlaceAddress] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     if (meQ.data?.profile) {
@@ -54,7 +55,18 @@ export default function Conta() {
   const onLogout = () => {
     Alert.alert("Sair da conta", "Deseja encerrar sua sessão?", [
       { text: "Cancelar", style: "cancel" },
-      { text: "Sair", style: "destructive", onPress: async () => { await signOut(); router.replace("/(auth)/login"); } },
+      { text: "Sair", style: "destructive", onPress: () => {
+        void (async () => {
+          setSigningOut(true);
+          try {
+            await signOut();
+            qc.clear();
+            router.replace("/(auth)/login");
+          } catch {
+            Alert.alert("Não foi possível sair", "Tente novamente.");
+          } finally { setSigningOut(false); }
+        })();
+      } },
     ]);
   };
 
@@ -116,9 +128,9 @@ export default function Conta() {
         <Text style={styles.note}>Documentos legais: configure os links oficiais antes da publicação.</Text>
       </Card>
 
-      <Pressable style={styles.logout} onPress={onLogout}>
-        <LogOut size={18} color={colors.danger} />
-        <Text style={styles.logoutText}>Sair da conta</Text>
+      <Pressable accessibilityRole="button" disabled={signingOut} style={styles.logout} onPress={onLogout}>
+        <LogOut size={20} color={colors.black} />
+        <Text style={styles.logoutText}>{signingOut ? "Saindo..." : "Sair da conta"}</Text>
       </Pressable>
       <Text style={styles.version}>Ultra Driver · versão base MVP</Text>
       <View style={{ height: 40 }} />
@@ -144,8 +156,8 @@ const styles = StyleSheet.create({
   note: { fontFamily: font.regular, fontSize: 12, color: colors.muted, marginTop: 10, lineHeight: 18 },
   infoRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
   infoText: { fontFamily: font.medium, fontSize: 14, color: colors.text },
-  logout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderRadius: 16, borderWidth: 1, borderColor: "#F5C2C2", backgroundColor: "#FFF8F8" },
-  logoutText: { fontFamily: font.semibold, fontSize: 15, color: colors.danger },
+  logout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderRadius: 12, borderWidth: 2, borderColor: "#111", backgroundColor: "#C7F20B" },
+  logoutText: { fontFamily: font.semibold, fontSize: 16, color: colors.black },
   version: { marginTop: 16, textAlign: "center", fontFamily: font.regular, fontSize: 12, color: colors.muted },
 });
 
