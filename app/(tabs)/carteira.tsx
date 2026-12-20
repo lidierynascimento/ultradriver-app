@@ -83,7 +83,12 @@ export default function Carteira() {
         <Text style={s.label}>Saldo disponível</Text>
         <Text style={s.value}>{wallet.isLoading ? "..." : wallet.isError ? "Indisponível" : formatBRL(wallet.data?.balanceCents ?? 0)}</Text>
       </View>
-      <Text style={s.section}>Formas de pagamento</Text>
+      <View style={s.sectionHeader}>
+        <Text style={[s.cardTitle, { flex: 1 }]}>Formas de pagamento</Text>
+        <Pressable onPress={() => { setKind("credito"); setCardSheet(true); }} style={s.fab} accessibilityRole="button" accessibilityLabel="Adicionar cartão">
+          <Plus size={18} color={colors.black} strokeWidth={2.7} />
+        </Pressable>
+      </View>
       <View style={s.card}>
         <Pressable style={s.cardHeader} onPress={() => setPixOpen(!pixOpen)} accessibilityRole="button" accessibilityState={{ expanded: pixOpen }}>
           <View style={s.methodIcon}><Wallet size={21} color={colors.black} /></View>
@@ -113,10 +118,6 @@ export default function Carteira() {
       </View>)}
       {frontendPreview ? <Text style={s.note}>Prévia local. Use dados fictícios. Nenhum pagamento real será realizado.</Text> : null}
     </ScrollView>
-    <Pressable onPress={() => { setKind("credito"); setCardSheet(true); }} style={s.fab} accessibilityRole="button" accessibilityLabel="Adicionar cartão">
-      <Plus size={25} color={colors.black} strokeWidth={2.7} />
-    </Pressable>
-
     <Modal visible={cardSheet} transparent animationType="slide" onRequestClose={() => setCardSheet(false)}>
       <KeyboardAvoidingView style={s.overlay} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setCardSheet(false)} accessibilityLabel="Fechar painel" />
@@ -205,7 +206,7 @@ function CardForm({ onSave }: { onSave: (card: SavedCard) => void }) {
 
 const s = StyleSheet.create({
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14, marginBottom: 10 },
-  fab: { position: "absolute", right: 20, bottom: 16, width: 52, height: 52, borderRadius: 26, backgroundColor: "#C4F000", borderColor: "#111", borderWidth: 2, alignItems: "center", justifyContent: "center", elevation: 3 },
+  fab: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#C4F000", borderColor: "#111", borderWidth: 2, alignItems: "center", justifyContent: "center", elevation: 3 },
   methodIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: "#E8F7B5", alignItems: "center", justifyContent: "center" },
   addRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 12 },
   overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.4)" },

@@ -44,6 +44,7 @@ export default ({ config }: { config: ExpoConfig }) =>
     plugins: [
       "expo-router",
       "expo-secure-store",
+      ["expo-image-picker", { photosPermission: "Permitir selecionar a arte do anúncio." }],
       [
         "expo-location",
         {

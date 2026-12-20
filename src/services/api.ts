@@ -21,7 +21,8 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init: RequestInit = {}, auth = true): Promise<T> {
   if (frontendPreview) return previewRequest<T>(path, init);
-  const headers: Record<string, string> = { "Content-Type": "application/json", ...(init.headers as any) };
+  const multipart = typeof FormData !== "undefined" && init.body instanceof FormData;
+  const headers: Record<string, string> = { ...(multipart ? {} : { "Content-Type": "application/json" }), ...(init.headers as any) };
   if (auth) {
     const token = await getTokenFn();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -46,6 +47,7 @@ function safeJson(t: string) { try { return JSON.parse(t); } catch { return t; }
 
 export const api = {
   get: <T>(path: string) => request<T>(path, { method: "GET" }),
+  upload: <T>(path: string, body: FormData) => request<T>(path, { method: "POST", body }),
   post: <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body: body ? JSON.stringify(body) : undefined }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: "PATCH", body: body ? JSON.stringify(body) : undefined }),
   del: <T>(path: string) => request<T>(path, { method: "DELETE" }),

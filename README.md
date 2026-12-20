@@ -87,3 +87,9 @@ npm test
 Em desenvolvimento, o app inicia com dados simulados e sem chamadas ao Clerk, à API ou ao Google Maps. Execute `npm install` e `npx expo start --clear`. Na tela de login, escolha **Explorar demonstração** ou use dados fictícios. Cadastro, rotas, carteira, atividades e conta funcionam em memória durante a sessão. Os dados são reiniciados ao recarregar o app.
 
 Para testar as integrações reais em desenvolvimento, defina `EXPO_PUBLIC_FRONTEND_PREVIEW=false` no `.env` e configure as credenciais descritas acima. Reinicie o Expo após alterar o arquivo. A prévia fica desativada em builds de produção. Solicitações, preços e saldos da prévia são simulados.
+
+
+### Link do aplicativo do motorista
+Configure `EXPO_PUBLIC_DRIVER_APP_URL` no ambiente do app com o endereço HTTPS oficial de download. O link aparece em Ajuda → Quero ser parceiro. Sem a URL configurada, a tela informa que o download está indisponível.
+
+Os chamados e pedidos de orçamento usam `/support/tickets`. A integração real precisa aceitar `subject`, `campaignDays` e anexos multipart no campo `artwork`. Na prévia, os chamados permanecem locais.
