@@ -51,7 +51,7 @@ export default function Carteira() {
   const openRecharge = () => {
     setAmount(""); setCents(0); setMethod(null); setStep("valor"); setRechargeError(""); setRecharge(true);
   };
-  const simulate = () => {
+  const confirmAmount = () => {
     const value = Math.round(Number(amount.replace(",", ".")) * 100);
     if (!Number.isSafeInteger(value) || value <= 0) { setRechargeError("Informe um valor válido."); return; }
     setCents(value); setRechargeError(""); setStep("pagamento");
@@ -147,7 +147,7 @@ export default function Carteira() {
             {step === "valor" ? <>
               <Text style={s.fieldLabel}>Valor da recarga</Text>
               <TextInput style={s.input} value={amount} onChangeText={setAmount} placeholder="R$ 0,00" keyboardType="decimal-pad" />
-              <Button title="Simular recarga" onPress={simulate} style={{ marginTop: 16 }} />
+              <Button title="Confirmar valor" onPress={confirmAmount} style={{ marginTop: 16 }} />
             </> : step === "pagamento" ? <>
               <Text style={s.cardTitle}>Recarga de {formatBRL(cents)}</Text>
               <Text style={s.section}>Escolha como pagar</Text>
@@ -162,7 +162,7 @@ export default function Carteira() {
               <Text style={s.note}>Pagamento por {method ? methodNames[method.kind] : ""}</Text>
               {method?.kind === "pix" && !identity ?
                 <><Text style={s.note}>Cadastre sua chave Pix para identificação no recibo.</Text><Button title="Cadastrar chave Pix" onPress={() => { setRecharge(false); setPixOpen(true); }} /></> :
-                frontendPreview ? <Button title="Confirmar simulação" onPress={() => topup.mutate()} loading={topup.isPending} style={{ marginTop: 16 }} /> :
+                frontendPreview ? <Button title="Confirmar recarga" onPress={() => topup.mutate()} loading={topup.isPending} style={{ marginTop: 16 }} /> :
                 <Text style={s.note}>Pagamento real aguarda integração com o provedor.</Text>}
               <Button title="Voltar às formas de pagamento" variant="outline" onPress={() => setStep("pagamento")} style={{ marginTop: 10 }} />
             </>}
