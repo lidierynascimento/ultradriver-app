@@ -11,11 +11,11 @@ export function TrafficSign({ shape, icon: Icon, size = 46 }: { shape: SignShape
         shape === "circle" ? <Circle cx={23} cy={23} r={19} fill="#C4F000" stroke="#111" strokeWidth={3} /> :
         <Rect x={5} y={5} width={36} height={36} rx={7} fill="#C4F000" stroke="#111" strokeWidth={3} />}
     </Svg>
-    <View style={[styles.icon, { top: shape === "triangle" ? size * 0.39 : 0 }]}>
+    <View style={[styles.icon, shape === "triangle" && { top: size * 0.22 }]}>
       <Icon size={shape === "triangle" ? size * 0.36 : size * 0.43} color="#111" strokeWidth={2.5} />
     </View>
   </View>;
 }
 const styles = StyleSheet.create({
-  icon: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
+  icon: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
 });

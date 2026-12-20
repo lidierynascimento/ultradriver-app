@@ -2,26 +2,13 @@ import React from "react";
 import { Tabs } from "expo-router";
 import { Home, Wallet, Clock, CircleHelp, type LucideIcon } from "lucide-react-native";
 import { View, StyleSheet } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import { TrafficSign } from "../../src/components/TrafficSign";
 import { colors, font } from "../../src/theme/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 function TrafficTabIcon({ icon: Icon, focused, color }: { icon: LucideIcon; focused: boolean; color: string }) {
   if (!focused) return <Icon color={color} size={23} strokeWidth={2} />;
-  return (
-    <View style={styles.sign}>
-      <Svg width={46} height={40} viewBox="0 0 46 40" style={StyleSheet.absoluteFill}>
-        <Path
-          d="M20.8 3.8 Q23 0.1 25.2 3.8 L43 34.4 Q45 38 40.7 38 H5.3 Q1 38 3 34.4 Z"
-          fill="#C4F000"
-          stroke="#111111"
-          strokeWidth={3}
-          strokeLinejoin="round"
-        />
-      </Svg>
-      <View style={styles.signIcon}><Icon color="#111111" size={16} strokeWidth={2.5} /></View>
-    </View>
-  );
+  return <View style={styles.sign}><TrafficSign shape="circle" icon={Icon} size={40} /></View>;
 }
 
 export default function TabsLayout() {
@@ -54,6 +41,5 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  sign: { width: 46, height: 40, alignItems: "center" },
-  signIcon: { position: "absolute", bottom: 5, alignItems: "center", justifyContent: "center" },
+  sign: { width: 46, height: 40, alignItems: "center", justifyContent: "center" },
 });

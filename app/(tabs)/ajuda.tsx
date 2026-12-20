@@ -10,7 +10,7 @@ import { Button } from "../../src/components/Button";
 import { TrafficSign } from "../../src/components/TrafficSign";
 
 const options = [
-  { id: "sos", title: "SOS", description: "Preciso de ajuda urgente", icon: Shield, shape: "triangle" },
+  { id: "sos", title: "SOS", description: "Preciso de ajuda urgente", icon: Shield, shape: "square" },
   { id: "objeto", title: "Esqueci algo na viagem", description: "Relatar objeto perdido", icon: BriefcaseBusiness, shape: "circle" },
   { id: "anunciar", title: "Quero anunciar", description: "Falar sobre publicidade", icon: FileText, shape: "square" },
   { id: "parceiro", title: "Quero ser parceiro", description: "Enviar interesse em parceria", icon: User, shape: "circle" },
