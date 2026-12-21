@@ -1,5 +1,6 @@
 import React from "react";
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
+import { useSession } from "../../src/auth/Session";
 import { Home, Wallet, Clock, CircleHelp, type LucideIcon } from "lucide-react-native";
 import { View, StyleSheet } from "react-native";
 import { TrafficSign } from "../../src/components/TrafficSign";
@@ -11,8 +12,11 @@ function TrafficTabIcon({ icon: Icon, focused, color }: { icon: LucideIcon; focu
 }
 
 export default function TabsLayout() {
+  const { isLoaded, isSignedIn } = useSession();
   const insets = useSafeAreaInsets();
   const bottomPadding = Math.max(insets.bottom, 8);
+  if (!isLoaded) return null;
+  if (!isSignedIn) return <Redirect href="/(auth)/login" />;
   return (
     <Tabs screenOptions={{
       headerShown: false,

@@ -29,6 +29,7 @@ export default ({ config }: { config: ExpoConfig }) =>
       },
     },
     android: {
+      softwareKeyboardLayoutMode: "resize",
       package: "com.ultradriver.app",
       adaptiveIcon: {
         foregroundImage: "./assets/images/logo-ultradriver.png",
