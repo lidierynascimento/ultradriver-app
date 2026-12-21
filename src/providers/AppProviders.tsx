@@ -1,11 +1,11 @@
 import React from "react";
-import { ClerkProvider, ClerkLoaded } from "@clerk/clerk-expo";
-import { tokenCache } from "@clerk/clerk-expo/token-cache";
+import { ClerkProvider, useAuth } from "@clerk/expo";
+import { tokenCache } from "@clerk/expo/token-cache";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { config } from "../services/config";
 import { useApiAuth } from "../hooks/useApiAuth";
-import { ClerkSessionProvider, PreviewSessionProvider } from "../auth/Session";
-import { frontendPreview } from "../preview/mode";
+import { ClerkSessionProvider } from "../auth/Session";
+import { ActivityIndicator, Text, View } from "react-native";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 15_000, refetchOnWindowFocus: false } },
@@ -16,15 +16,21 @@ function AuthBridge({ children }: { children: React.ReactNode }) {
   return <ClerkSessionProvider>{children}</ClerkSessionProvider>;
 }
 
+function ClerkReady({ children }: { children: React.ReactNode }) {
+  const { isLoaded } = useAuth();
+  if (!isLoaded) return <View style={{ flex: 1, justifyContent: "center" }}><ActivityIndicator /></View>;
+  return <>{children}</>;
+}
+
 export function AppProviders({ children }: { children: React.ReactNode }) {
-  if (frontendPreview) {
-    return <QueryClientProvider client={queryClient}><PreviewSessionProvider>{children}</PreviewSessionProvider></QueryClientProvider>;
-  }
+  if (!config.clerkPublishableKey) return <View style={{ flex: 1, justifyContent: "center", padding: 24 }}>
+    <Text>Configure EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY para acessar o aplicativo.</Text>
+  </View>;
   return (
     <ClerkProvider publishableKey={config.clerkPublishableKey} tokenCache={tokenCache}>
-      <ClerkLoaded>
+      <ClerkReady>
         <QueryClientProvider client={queryClient}><AuthBridge>{children}</AuthBridge></QueryClientProvider>
-      </ClerkLoaded>
+      </ClerkReady>
     </ClerkProvider>
   );
 }

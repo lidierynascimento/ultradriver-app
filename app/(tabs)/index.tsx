@@ -21,6 +21,7 @@ const categories = [
 export default function Home() {
   const router = useRouter();
   const { isSignedIn, user } = useSession();
+  const displayName = (user?.firstName || user?.fullName || "").trim().split(/\s+/)[0];
   const [selected, setSelected] = useState<string>("ultra");
   const [modal, setModal] = useState<"guia" | "rotas" | null>(null);
   const [routeLabel, setRouteLabel] = useState("Estudos");
@@ -39,7 +40,8 @@ export default function Home() {
     <SafeAreaView style={s.safe} edges={["top", "left", "right"]}>
       <View style={s.header}>
           <Image source={require("../../assets/images/logo-ultradriver.png")} style={s.logo} resizeMode="contain" />
-          <Pressable onPress={() => router.push("/conta")} accessibilityLabel="Abrir conta">
+          <Pressable style={s.profileButton} onPress={() => router.push("/conta")} accessibilityRole="button" accessibilityLabel={displayName ? `Abrir conta de ${displayName}` : "Abrir conta"}>
+            {displayName ? <Text style={s.profileName} numberOfLines={1}>{displayName}</Text> : null}
             <Image source={user?.imageUrl ? { uri: user.imageUrl } : require("../../assets/images/home/avatar.png")} style={s.avatar} />
           </Pressable>
       </View>
@@ -106,6 +108,8 @@ const s = StyleSheet.create({
   content: { paddingTop: 4, paddingBottom: 22 },
   header: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#F8F8F8" },
   logo: { width: 140, height: 46 },
+  profileButton: { flexDirection: "row", alignItems: "center", gap: 8, maxWidth: "52%" },
+  profileName: { flexShrink: 1, fontFamily: font.semibold, color: "#111", fontSize: 15 },
   avatar: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: "#FFF" },
   search: { marginHorizontal: 12, height: 56, borderRadius: 22, backgroundColor: "#E9E9EB", flexDirection: "row", alignItems: "center", paddingHorizontal: 18, gap: 12 },
   searchText: { fontFamily: font.bold, fontSize: 19, color: "#101010" },

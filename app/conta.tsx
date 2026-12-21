@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, Alert, RefreshControl } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, Modal, ActivityIndicator, RefreshControl } from "react-native";
 import { frontendPreview } from "../src/preview/mode";
 import { previewLocation } from "../src/preview/data";
 import { useSession } from "../src/auth/Session";
@@ -25,13 +25,15 @@ export default function Conta() {
   const [placeAddress, setPlaceAddress] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     if (meQ.data?.profile) {
-      setName(meQ.data.profile.fullName || "");
+      setName(meQ.data.profile.fullName && meQ.data.profile.fullName !== "Usuário Ultra" ? meQ.data.profile.fullName : user?.fullName || user?.firstName || "");
       setPhone(meQ.data.profile.phone || "");
     } else if (user) {
-      setName(user.fullName || "");
+      setName(user.fullName || user.firstName || "");
     }
   }, [meQ.data, user]);
 
@@ -52,22 +54,21 @@ export default function Conta() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["saved-places"] }),
   });
 
-  const onLogout = () => {
-    Alert.alert("Sair da conta", "Deseja encerrar sua sessão?", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Sair", style: "destructive", onPress: () => {
-        void (async () => {
-          setSigningOut(true);
-          try {
-            await signOut();
-            qc.clear();
-            router.replace("/(auth)/login");
-          } catch {
-            Alert.alert("Não foi possível sair", "Tente novamente.");
-          } finally { setSigningOut(false); }
-        })();
-      } },
-    ]);
+  const onLogout = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setLogoutError("");
+    try {
+      await signOut();
+      await qc.cancelQueries();
+      qc.clear();
+      setLogoutOpen(false);
+      router.replace("/(auth)/login");
+    } catch {
+      setLogoutError("Não foi possível sair. Tente novamente.");
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   const places = placesQ.data?.items ?? [];
@@ -128,17 +129,36 @@ export default function Conta() {
         <Text style={styles.note}>Documentos legais: configure os links oficiais antes da publicação.</Text>
       </Card>
 
-      <Pressable accessibilityRole="button" disabled={signingOut} style={styles.logout} onPress={onLogout}>
+      <Pressable accessibilityRole="button" disabled={signingOut} style={styles.logout} onPress={() => { setLogoutError(""); setLogoutOpen(true); }}>
         <LogOut size={20} color={colors.black} />
         <Text style={styles.logoutText}>{signingOut ? "Saindo..." : "Sair da conta"}</Text>
       </Pressable>
       <Text style={styles.version}>Ultra Driver · versão base MVP</Text>
+      <Modal visible={logoutOpen} transparent animationType="fade" onRequestClose={() => { if (!signingOut) setLogoutOpen(false); }}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.title}>Sair da conta</Text>
+            <Text style={styles.subtitle}>Deseja encerrar sua sessão?</Text>
+            {logoutError ? <Text accessibilityRole="alert" style={{ color: "#B42318" }}>{logoutError}</Text> : null}
+            <View style={styles.modalActions}>
+              <Pressable disabled={signingOut} style={styles.cancelButton} onPress={() => setLogoutOpen(false)}><Text style={styles.logoutText}>Cancelar</Text></Pressable>
+              <Pressable disabled={signingOut} style={[styles.logout, { flex: 1 }]} onPress={() => void onLogout()}>
+                {signingOut ? <ActivityIndicator color="#111" /> : <Text style={styles.logoutText}>Sair</Text>}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <View style={{ height: 40 }} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 24 },
+  modalCard: { backgroundColor: colors.bg, borderWidth: 2, borderColor: "#111", borderRadius: 20, padding: 22, gap: 8 },
+  modalActions: { flexDirection: "row", gap: 10, marginTop: 8 },
+  cancelButton: { flex: 1, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#111", borderRadius: 12, paddingVertical: 14 },
   cardGap: { marginBottom: 12 },
   container: { flex: 1, backgroundColor: colors.bg },
   title: { fontSize: 30, fontFamily: font.bold, color: colors.black },
