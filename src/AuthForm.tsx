@@ -38,8 +38,12 @@ export function AuthLink({ text, onPress }: { text: string; onPress: () => void 
   return <Pressable onPress={onPress} style={{ paddingVertical: 5 }}><Text style={s.link}>{text}</Text></Pressable>;
 }
 export function errorMessage(error: unknown) {
-  if (error && typeof error === "object" && "message" in error) return String(error.message);
-  return "Não foi possível concluir. Tente novamente.";
+  if (error && typeof error === "object") {
+    const e = error as { message?: string; longMessage?: string; errors?: Array<{ message?: string; longMessage?: string }> };
+    const detail = e.errors?.[0];
+    return detail?.longMessage || detail?.message || e.longMessage || e.message || "Não foi possível concluir. Tente novamente.";
+  }
+  return typeof error === "string" ? error : "Não foi possível concluir. Tente novamente.";
 }
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#F7F7F4" },

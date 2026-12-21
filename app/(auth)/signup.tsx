@@ -19,7 +19,10 @@ function LiveSignup() {
         if (!code.trim()) return setError("Informe o código recebido.");
         const result = await signUp.verifications.verifyEmailCode({ code: code.trim() });
         if (result.error) return setError(errorMessage(result.error));
-        if (signUp.status !== "complete") return setError("O cadastro precisa de informações adicionais.");
+        if (signUp.status !== "complete") {
+          const fields = signUp.missingFields?.join(", ");
+          return setError(fields ? "O Clerk exige dados adicionais: " + fields + ". Confira a configuração de cadastro." : "O cadastro ainda precisa de verificação.");
+        }
         await signUp.finalize({ navigate: ({ session }) => {
           if (session?.currentTask) { setError("Existe uma tarefa pendente nesta sessão."); return; }
           router.replace("/(tabs)");
@@ -37,8 +40,10 @@ function LiveSignup() {
     } catch (e) { setError(errorMessage(e)); }
   }
   async function resend() {
-    const result = await signUp.verifications.sendEmailCode();
-    setError(result.error ? errorMessage(result.error) : undefined);
+    try {
+      const result = await signUp.verifications.sendEmailCode();
+      setError(result.error ? errorMessage(result.error) : undefined);
+    } catch (e) { setError(errorMessage(e)); }
   }
   return <AuthForm title={verifying ? "Verificar e-mail" : "Criar conta"} subtitle={verifying ? "Digite o código enviado para " + email : "Cadastre-se como passageiro"}
     error={error} busy={fetchStatus === "fetching"} action={verifying ? "Confirmar e entrar" : "Criar conta"} onAction={submit}
