@@ -17,7 +17,7 @@ import { colors, font } from "../src/theme/tokens";
 import type { Trip } from "../src/types";
 
 type Place = { name: string; address: string; lat: number; lng: number };
-type Category = "ultra" | "confort" | "premium" | "mulher" | "pet" | "moto" | "entregas";
+type Category = "ultra" | "premium" | "mulher" | "pet" | "moto" | "entregas";
 const categories: { id: Category; name: string; image: number }[] = [
   { id: "ultra", name: "Popular", image: require("../assets/images/home/category-popular.webp") },
   { id: "premium", name: "Premium", image: require("../assets/images/home/category-premium.webp") },
@@ -25,7 +25,6 @@ const categories: { id: Category; name: string; image: number }[] = [
   { id: "pet", name: "Pet", image: require("../assets/images/home/category-pet.webp") },
   { id: "moto", name: "Moto", image: require("../assets/images/home/category-moto.webp") },
   { id: "entregas", name: "Entregas", image: require("../assets/images/home/category-entregas.webp") },
-  { id: "confort", name: "Confort", image: require("../assets/images/home/category-premium.webp") },
 ];
 const mapStyle = [
   { featureType: "all", elementType: "geometry", stylers: [{ color: "#e7e8e5" }] },
@@ -149,7 +148,7 @@ export default function Viagem() {
   function fitRoute(option: RouteEstimate) {
     const points = option.polyline ? decodePolyline(option.polyline) : [];
     if (points.length > 1) map.current?.fitToCoordinates(points, {
-      edgePadding: { top: 250 + insets.top, right: 36, bottom: 350 + insets.bottom, left: 36 }, animated: true,
+      edgePadding: { top: 70 + insets.top, right: 36, bottom: 350 + insets.bottom, left: 36 }, animated: true,
     });
   }
   function selectRoute(index: number) {
@@ -176,6 +175,15 @@ export default function Viagem() {
     try { setTrip(await tripsApi.cancel(trip.id)); }
     catch { Alert.alert("Erro", "Não foi possível cancelar a viagem."); }
   }
+  function anotherRoute() {
+    setRoutes([]); setRouteIndex(0); setSheetOpen(false);
+    setDestination(null); setFocus("destination"); setQuery(""); setResults([]); setMessage("");
+  }
+  function cancelSimulation() {
+    setRoutes([]); setRouteIndex(0); setSheetOpen(false);
+    setFocus(null); setQuery(""); Keyboard.dismiss();
+    router.back();
+  }
   function resetTrip() { setTrip(null); setDestination(null); setRoutes([]); setRouteIndex(0); setSheetOpen(false); }
   const liveTrip = trip && !["completed", "cancelled"].includes(trip.status);
   return <View style={s.page}>
@@ -193,7 +201,7 @@ export default function Viagem() {
 
     <View style={[s.top, { top: insets.top + 8 }]}>
       <Pressable style={s.back} onPress={() => router.back()} accessibilityLabel="Voltar"><ArrowLeft size={22} color="#111"/></Pressable>
-      <View style={s.searchCard}>
+      {!sheetOpen ? <View style={s.searchCard}>
         {(["origin", "destination"] as const).map(field => <Pressable key={field} style={s.field} onPress={() => edit(field)}>
           <View style={[s.dot, field === "origin" && { backgroundColor: "#B6FF2E" }]} />
           <View style={{ flex: 1 }}>
@@ -215,7 +223,7 @@ export default function Viagem() {
         {!sheetOpen && !liveTrip ? <Pressable disabled={!origin || !destination || building} style={[s.create, (!origin || !destination || building) && { opacity: .55 }]} onPress={() => void buildRoute()}>
           {building ? <ActivityIndicator color="#111"/> : <Text style={s.createText}>Confirmar rota</Text>}
         </Pressable> : null}
-      </View>
+      </View> : null}
     </View>
     {message ? <View style={[s.message, { top: insets.top + 180 }]}><Text style={s.resultText}>{message}</Text></View> : null}
     <Pressable style={[s.locate, { bottom: sheetOpen ? Math.round(250 + insets.bottom) : insets.bottom + 20 }]} onPress={() => void locate()} accessibilityLabel="Centralizar localização">
@@ -227,6 +235,14 @@ export default function Viagem() {
         <Text style={s.description}>{trip.originAddress} → {trip.destinationAddress}</Text>
         {liveTrip ? <Button title="Cancelar viagem" variant="outline" onPress={cancelTrip} /> : <Button title="Nova viagem" onPress={resetTrip}/>}
       </> : <>
+        <View style={s.addressSummary}>
+          <View style={s.summaryRow}><View style={[s.dot, { backgroundColor: "#B6FF2E" }]} />
+            <View style={{ flex: 1 }}><Text style={s.fieldLabel}>Origem</Text><Text style={s.summaryText}>{origin?.address}</Text></View>
+          </View>
+          <View style={s.summaryRow}><MapPin size={17} color="#111"/>
+            <View style={{ flex: 1 }}><Text style={s.fieldLabel}>Destino</Text><Text style={s.summaryText}>{destination?.address}</Text></View>
+          </View>
+        </View>
         <Text style={s.title}>Escolha sua corrida</Text>
         {route ? <View style={s.metrics}>
           <View style={s.metric}><RouteIcon size={17} color="#111"/><Text style={s.optionDetail}>{(route.distanceMeters / 1000).toFixed(1)} km</Text></View>
@@ -256,6 +272,10 @@ export default function Viagem() {
           </Pressable>)}</View>
         <Button title="Solicitar viagem" loading={requesting} onPress={requestTrip}
           style={{ borderWidth: 2.5, borderColor: "#111", borderRadius: 14, marginTop: 4 }} />
+        <View style={s.actions}>
+          <Pressable onPress={anotherRoute} style={s.secondary}><Text style={s.optionName}>Outra rota</Text></Pressable>
+          <Pressable onPress={cancelSimulation} style={s.secondary}><Text style={s.optionName}>Cancelar</Text></Pressable>
+        </View>
       </>}
     </RouteSheet> : null}
   </View>;
@@ -268,6 +288,11 @@ const s = StyleSheet.create({
   searchCard: { backgroundColor: "rgba(255,255,255,0.94)", borderWidth: 2.5, borderColor: "#111", borderRadius: 18, padding: 12, elevation: 4, gap: 5 },
   field: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 38, borderBottomWidth: 1, borderBottomColor: "#e5e5e5" },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: "#111", backgroundColor: "#fff" },
+  addressSummary: { borderBottomWidth: 1, borderBottomColor: "#ddd", paddingBottom: 8, marginBottom: 4, gap: 8 },
+  summaryRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  summaryText: { fontFamily: font.medium, fontSize: 14, color: "#111" },
+  actions: { flexDirection: "row", gap: 8, marginTop: 10 },
+  secondary: { flex: 1, alignItems: "center", borderWidth: 2, borderColor: "#111", borderRadius: 12, paddingVertical: 11 },
   fieldLabel: { color: "#555", fontFamily: font.semibold, fontSize: 11 },
   fieldText: { color: "#222", fontFamily: font.medium, fontSize: 14 },
   input: { flex: 1, color: "#111", fontFamily: font.regular, fontSize: 14 },
@@ -283,7 +308,7 @@ const s = StyleSheet.create({
   title: { fontFamily: font.bold, color: "#111", fontSize: 19, marginTop: 6 },
   description: { color: colors.muted, fontFamily: font.regular, fontSize: 13, marginBottom: 8 },
   metrics: { flexDirection: "row", gap: 8, marginTop: 8, marginBottom: 4 },
-  metric: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: "#111", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 5 },
+  metric: { flexDirection: "row", alignItems: "center", gap: 6, paddingRight: 10, paddingVertical: 5 },
   horizontal: { gap: 8, paddingVertical: 8 },
   category: { width: 116, alignItems: "center", justifyContent: "center", gap: 3, borderWidth: 2, borderColor: "#111", borderRadius: 15, padding: 7, backgroundColor: "#fff" },
   routeOption: { borderWidth: 2, borderColor: "#111", borderRadius: 14, padding: 10 },
