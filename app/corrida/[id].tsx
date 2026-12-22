@@ -53,7 +53,9 @@ export default function TripPage() {
     <Pressable style={s.back} onPress={leave} accessibilityLabel="Voltar"><ArrowLeft size={22} color="#111"/></Pressable>
     <View style={s.sheet}>
       {!trip ? error ? <Text>{error}</Text> : <ActivityIndicator/> : <>
-        <Text style={s.title}>{labels[trip.status] || trip.status}</Text>
+        <Text style={s.title}>{trip.metadata?.cancellation?.reason === "no_driver"
+          ? "Nenhum motorista disponível" : labels[trip.status] || trip.status}</Text>
+        {trip.metadata?.cancellation?.reason === "no_driver" && <Text>A busca terminou sem aceite. Você pode solicitar novamente.</Text>}
         {trip.driverUserId || trip.driverName ? <View style={s.driver}>
           {trip.driverAvatarUrl ? <Image source={{ uri: trip.driverAvatarUrl }} style={s.avatar}/> : <View style={s.avatar}><User size={25} color="#111"/></View>}
           <View style={{ flex: 1 }}><Text style={s.bold}>{trip.driverName || "Motorista"}</Text>

@@ -31,6 +31,7 @@ export type Trip = {
   requestedAt: string;
   completedAt?: string | null;
   cancelledAt?: string | null;
+  metadata?: { cancellation?: { actor?: string; reason?: string } } | null;
 };
 
 export type Wallet = { id: string; balanceCents: number; currency: string };
