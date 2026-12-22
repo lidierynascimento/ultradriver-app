@@ -11,11 +11,11 @@ import { font } from "../../src/theme/tokens";
 
 const categories = [
   { id: "ultra", name: "Popular", image: require("../../assets/images/home/category-popular.webp"), available: true },
-  { id: "premium", name: "Premium", image: require("../../assets/images/home/category-premium.webp"), available: false },
-  { id: "mulher", name: "Mulher", image: require("../../assets/images/home/category-woman.webp"), available: false },
-  { id: "pet", name: "Pet", image: require("../../assets/images/home/category-pet.webp"), available: false },
+  { id: "premium", name: "Premium", image: require("../../assets/images/home/category-premium.webp"), available: true },
+  { id: "mulher", name: "Mulher", image: require("../../assets/images/home/category-woman.webp"), available: true },
+  { id: "pet", name: "Pet", image: require("../../assets/images/home/category-pet.webp"), available: true },
   { id: "moto", name: "Moto", image: require("../../assets/images/home/category-moto.webp"), available: true },
-  { id: "entregas", name: "Entregas", image: require("../../assets/images/home/category-entregas.webp"), available: false },
+  { id: "entregas", name: "Entregas", image: require("../../assets/images/home/category-entregas.webp"), available: true },
 ] as const;
 
 export default function Home() {
