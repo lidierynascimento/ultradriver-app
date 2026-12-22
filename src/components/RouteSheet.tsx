@@ -52,7 +52,7 @@ export function RouteSheet({ children, bottom }: { children: React.ReactNode; bo
   </Animated.View>;
 }
 const s = StyleSheet.create({
-  sheet: { position: "absolute", bottom: -3, left: -3, right: -3, backgroundColor: "#FFF", borderWidth: 3, borderColor: "#111", borderTopLeftRadius: 28, borderTopRightRadius: 28, elevation: 8 },
+  sheet: { position: "absolute", bottom: -3, left: 0, right: 0, backgroundColor: "#FFF", borderWidth: 3, borderColor: "#111", elevation: 8 },
   handleArea: { height: 30, alignItems: "center", justifyContent: "center" },
   handle: { width: 44, height: 6, borderRadius: 4, backgroundColor: "#111" },
   collapsed: { fontFamily: font.semibold, fontSize: 12, color: "#111", marginTop: 5 },
