@@ -15,6 +15,7 @@ import { decodePolyline } from "../src/services/polyline";
 import { formatBRL } from "../src/services/format";
 import { colors, font } from "../src/theme/tokens";
 import type { Trip } from "../src/types";
+import { useActiveTrip } from "../src/active-trip";
 
 type Place = { name: string; address: string; lat: number; lng: number };
 type Category = "ultra" | "premium" | "mulher" | "pet" | "moto" | "entregas";
@@ -46,6 +47,7 @@ const statusText: Record<string, string> = {
 export default function Viagem() {
   const params = useLocalSearchParams<{ categoria?: string; busca?: string }>();
   const router = useRouter();
+  const { setActiveId } = useActiveTrip();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const map = useRef<MapView>(null);
@@ -131,7 +133,7 @@ export default function Viagem() {
       if (!base.polyline || decodePolyline(base.polyline).length < 2) {
         setMessage(base.warning || "Não foi possível traçar a rota. Tente novamente."); return;
       }
-      const options = (base.alternatives?.length ? base.alternatives : [base])
+      const options = [base]
         .filter(r => r.polyline && decodePolyline(r.polyline).length > 1);
       // Older backends return only the primary route and its selected fare.
       if (!options[0]?.prices) {
@@ -166,13 +168,15 @@ export default function Viagem() {
       const value = await tripsApi.create({
         quoteId, originAddress: origin.address, destinationAddress: destination.address, paymentMethod: payment,
       });
-      setTrip(value); setSheetOpen(true); qc.invalidateQueries({ queryKey: ["trips"] });
+      setActiveId(value.id);
+      qc.invalidateQueries({ queryKey: ["trips"] });
+      router.replace({ pathname: "/corrida/[id]", params: { id: value.id } });
     } catch (e) { Alert.alert("Não foi possível solicitar", e instanceof Error ? e.message : "Tente novamente."); }
     finally { setRequesting(false); }
   }
   async function cancelTrip() {
     if (!trip) return;
-    try { setTrip(await tripsApi.cancel(trip.id)); }
+    try { setTrip(await tripsApi.cancel(trip.id, { reason: "changed_plans" })); }
     catch { Alert.alert("Erro", "Não foi possível cancelar a viagem."); }
   }
   function anotherRoute() {
@@ -255,15 +259,6 @@ export default function Viagem() {
           <View style={s.metric}><RouteIcon size={17} color="#111"/><Text style={s.optionDetail}>{(route.distanceMeters / 1000).toFixed(1)} km</Text></View>
           <View style={s.metric}><Clock size={17} color="#111"/><Text style={s.optionDetail}>{Math.ceil(route.durationSeconds / 60)} min</Text></View>
         </View> : null}
-        {routes.length > 1 ? <>
-          <Text style={s.title}>Rotas disponíveis</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.horizontal}>
-            {routes.map((option, i) => <Pressable key={i} onPress={() => selectRoute(i)} style={[s.routeOption, routeIndex === i && s.selected]}>
-              <Text style={s.optionName}>{i === 0 ? "Principal" : "Alternativa " + i}</Text>
-              <Text style={s.optionDetail}>{(option.distanceMeters / 1000).toFixed(1)} km · {Math.ceil(option.durationSeconds / 60)} min</Text>
-            </Pressable>)}
-          </ScrollView>
-        </> : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.horizontal}>
           {categories.map(c => <Pressable key={c.id} onPress={() => setCategory(c.id)}
             accessibilityState={{ selected: category === c.id }} style={[s.category, category === c.id && s.selected]}>

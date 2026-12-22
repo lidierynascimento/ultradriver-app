@@ -21,7 +21,9 @@ export type Trip = {
   durationSeconds?: number | null;
   priceCents?: number | null;
   currency?: string;
+  driverUserId?: string | null;
   driverName?: string | null;
+  driverAvatarUrl?: string | null;
   driverVehicle?: string | null;
   driverPlate?: string | null;
   routePolyline?: string | null;
