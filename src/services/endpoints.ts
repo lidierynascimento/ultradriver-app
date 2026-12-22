@@ -27,8 +27,14 @@ export const placesApi = {
   remove: (id: string) => api.del(`/saved-places/${id}`),
 };
 
+export type RouteEstimate = {
+  distanceMeters: number; durationSeconds: number; priceCents: number; currency: string;
+  polyline: string | null; warning?: string; prices?: Record<string, number>;
+};
+export type RouteResponse = RouteEstimate & { alternatives?: RouteEstimate[] };
+
 export const mapsApi = {
   search: (query: string) => api.get<{ items: { name: string; address: string; lat: number; lng: number }[]; warning?: string }>(`/maps/places?query=${encodeURIComponent(query)}`),
   estimate: (body: { origin: { lat: number; lng: number }; destination: { lat: number; lng: number }; category: string }) =>
-    api.post<{ distanceMeters: number; durationSeconds: number; priceCents: number; currency: string; polyline: string | null; warning?: string }>("/maps/estimate", body),
+    api.post<RouteResponse>("/maps/estimate", body),
 };

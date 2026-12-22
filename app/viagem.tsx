@@ -5,11 +5,11 @@ import * as Location from "expo-location";
 import { useAudioPlayer } from "expo-audio";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, LocateFixed, MapPin, Search, Wallet } from "lucide-react-native";
+import { ArrowLeft, Clock, Navigation as RouteIcon, LocateFixed, MapPin, Search, Wallet } from "lucide-react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { RouteSheet } from "../src/components/RouteSheet";
 import { Button } from "../src/components/Button";
-import { mapsApi, tripsApi } from "../src/services/endpoints";
+import { mapsApi, tripsApi, type RouteEstimate } from "../src/services/endpoints";
 import { hasGoogleMapsKey } from "../src/services/config";
 import { decodePolyline } from "../src/services/polyline";
 import { formatBRL } from "../src/services/format";
@@ -17,12 +17,15 @@ import { colors, font } from "../src/theme/tokens";
 import type { Trip } from "../src/types";
 
 type Place = { name: string; address: string; lat: number; lng: number };
-type Estimate = Awaited<ReturnType<typeof mapsApi.estimate>>;
-type Category = "ultra" | "confort" | "moto";
+type Category = "ultra" | "confort" | "premium" | "mulher" | "pet" | "moto" | "entregas";
 const categories: { id: Category; name: string; image: number }[] = [
   { id: "ultra", name: "Popular", image: require("../assets/images/home/category-popular.webp") },
-  { id: "confort", name: "Confort", image: require("../assets/images/home/category-premium.webp") },
+  { id: "premium", name: "Premium", image: require("../assets/images/home/category-premium.webp") },
+  { id: "mulher", name: "Mulher", image: require("../assets/images/home/category-woman.webp") },
+  { id: "pet", name: "Pet", image: require("../assets/images/home/category-pet.webp") },
   { id: "moto", name: "Moto", image: require("../assets/images/home/category-moto.webp") },
+  { id: "entregas", name: "Entregas", image: require("../assets/images/home/category-entregas.webp") },
+  { id: "confort", name: "Confort", image: require("../assets/images/home/category-premium.webp") },
 ];
 const mapStyle = [
   { featureType: "all", elementType: "geometry", stylers: [{ color: "#e7e8e5" }] },
@@ -57,12 +60,13 @@ export default function Viagem() {
   const [message, setMessage] = useState("");
   const [building, setBuilding] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [estimates, setEstimates] = useState<Partial<Record<Category, Estimate>>>({});
-  const [category, setCategory] = useState<Category>(params.categoria === "moto" ? "moto" : params.categoria === "confort" ? "confort" : "ultra");
+  const [routes, setRoutes] = useState<RouteEstimate[]>([]);
+  const [routeIndex, setRouteIndex] = useState(0);
+  const [category, setCategory] = useState<Category>(categories.find(c => c.id === params.categoria)?.id || "ultra");
   const [payment, setPayment] = useState<"pix" | "cash">("pix");
   const [trip, setTrip] = useState<Trip | null>(null);
   const [requesting, setRequesting] = useState(false);
-  const route = estimates.ultra || estimates[category];
+  const route = routes[routeIndex];
   const coords = useMemo(() => route?.polyline ? decodePolyline(route.polyline) : [], [route?.polyline]);
   const showMap = hasGoogleMapsKey();
 
@@ -114,7 +118,7 @@ export default function Viagem() {
   }
   function selectPlace(place: Place) {
     if (focus === "origin") setOrigin(place); else setDestination(place);
-    setEstimates({}); setSheetOpen(false); setFocus(null); setQuery(""); setResults([]); setMessage("");
+    setRoutes([]); setRouteIndex(0); setSheetOpen(false); setFocus(null); setQuery(""); setResults([]); setMessage("");
     map.current?.animateToRegion({ latitude: place.lat, longitude: place.lng, latitudeDelta: .025, longitudeDelta: .025 }, 450);
     Keyboard.dismiss();
   }
@@ -122,29 +126,38 @@ export default function Viagem() {
     if (!origin || !destination || building) return;
     Keyboard.dismiss(); setFocus(null); setMessage(""); setBuilding(true); setSheetOpen(false);
     try {
-      const entries = await Promise.all(categories.map(async c => {
-        const value = await mapsApi.estimate({
-          origin: { lat: origin.lat, lng: origin.lng },
-          destination: { lat: destination.lat, lng: destination.lng }, category: c.id,
-        });
-        return [c.id, value] as const;
-      }));
-      const prices = Object.fromEntries(entries) as Partial<Record<Category, Estimate>>;
-      const base = prices.ultra!;
+      const body = { origin: { lat: origin.lat, lng: origin.lng }, destination: { lat: destination.lat, lng: destination.lng } };
+      const base = await mapsApi.estimate({ ...body, category: "ultra" });
       if (!base.polyline || decodePolyline(base.polyline).length < 2) {
         setMessage(base.warning || "Não foi possível traçar a rota. Tente novamente."); return;
       }
-      const points = decodePolyline(base.polyline);
-      setEstimates(prices);
-      map.current?.fitToCoordinates(points, { edgePadding: { top: 190 + insets.top, right: 36, bottom: 250 + insets.bottom, left: 36 }, animated: true });
+      const options = (base.alternatives?.length ? base.alternatives : [base])
+        .filter(r => r.polyline && decodePolyline(r.polyline).length > 1);
+      // Older backends return only the primary route and its selected fare.
+      if (!options[0]?.prices) {
+        const fares = await Promise.all(categories.map(async c => [c.id, (await mapsApi.estimate({ ...body, category: c.id })).priceCents] as const));
+        options[0] = { ...options[0], prices: Object.fromEntries(fares) };
+      }
+      setRoutes(options); setRouteIndex(0);
+      fitRoute(options[0]);
       try { await player.seekTo(0); player.play(); } catch {}
       await new Promise(resolve => setTimeout(resolve, 2200));
       setSheetOpen(true);
     } catch { setMessage("Não foi possível criar a rota. Verifique a conexão e tente novamente."); }
     finally { setBuilding(false); }
   }
+  function fitRoute(option: RouteEstimate) {
+    const points = option.polyline ? decodePolyline(option.polyline) : [];
+    if (points.length > 1) map.current?.fitToCoordinates(points, {
+      edgePadding: { top: 250 + insets.top, right: 36, bottom: 350 + insets.bottom, left: 36 }, animated: true,
+    });
+  }
+  function selectRoute(index: number) {
+    setRouteIndex(index);
+    if (routes[index]) fitRoute(routes[index]);
+  }
   async function requestTrip() {
-    const estimate = estimates[category];
+    const estimate = route;
     if (!origin || !destination || !estimate || requesting) return;
     setRequesting(true);
     try {
@@ -163,7 +176,7 @@ export default function Viagem() {
     try { setTrip(await tripsApi.cancel(trip.id)); }
     catch { Alert.alert("Erro", "Não foi possível cancelar a viagem."); }
   }
-  function resetTrip() { setTrip(null); setDestination(null); setEstimates({}); setSheetOpen(false); }
+  function resetTrip() { setTrip(null); setDestination(null); setRoutes([]); setRouteIndex(0); setSheetOpen(false); }
   const liveTrip = trip && !["completed", "cancelled"].includes(trip.status);
   return <View style={s.page}>
     {showMap ? <MapView ref={map} style={StyleSheet.absoluteFill} provider={PROVIDER_GOOGLE} customMapStyle={mapStyle}
@@ -183,9 +196,12 @@ export default function Viagem() {
       <View style={s.searchCard}>
         {(["origin", "destination"] as const).map(field => <Pressable key={field} style={s.field} onPress={() => edit(field)}>
           <View style={[s.dot, field === "origin" && { backgroundColor: "#B6FF2E" }]} />
+          <View style={{ flex: 1 }}>
+          <Text style={s.fieldLabel}>{field === "origin" ? "Origem" : "Destino"}</Text>
           {focus === field ? <TextInput autoFocus value={query} onChangeText={setQuery} placeholder={field === "origin" ? "Digite a origem" : "Digite o destino"}
             style={s.input} placeholderTextColor="#777" /> :
             <Text numberOfLines={1} style={s.fieldText}>{(field === "origin" ? origin : destination)?.address || (field === "origin" ? "Sua origem" : "Para onde vamos?")}</Text>}
+          </View>
         </Pressable>)}
         {focus ? <View style={s.results}>
           {searching ? <ActivityIndicator color="#333"/> : null}
@@ -197,7 +213,7 @@ export default function Viagem() {
           <Pressable onPress={() => { setFocus(null); setQuery(""); Keyboard.dismiss(); }}><Text style={s.link}>Fechar busca</Text></Pressable>
         </View> : null}
         {!sheetOpen && !liveTrip ? <Pressable disabled={!origin || !destination || building} style={[s.create, (!origin || !destination || building) && { opacity: .55 }]} onPress={() => void buildRoute()}>
-          {building ? <ActivityIndicator color="#111"/> : <Text style={s.createText}>Criar rota</Text>}
+          {building ? <ActivityIndicator color="#111"/> : <Text style={s.createText}>Confirmar rota</Text>}
         </Pressable> : null}
       </View>
     </View>
@@ -212,17 +228,34 @@ export default function Viagem() {
         {liveTrip ? <Button title="Cancelar viagem" variant="outline" onPress={cancelTrip} /> : <Button title="Nova viagem" onPress={resetTrip}/>}
       </> : <>
         <Text style={s.title}>Escolha sua corrida</Text>
-        <Text style={s.description}>{route ? `${(route.distanceMeters / 1000).toFixed(1)} km · ${Math.ceil(route.durationSeconds / 60)} min` : ""}</Text>
-        {categories.map(c => <Pressable key={c.id} onPress={() => setCategory(c.id)} style={[s.category, category === c.id && s.selected]}>
-          <Image source={c.image} style={s.vehicle} resizeMode="contain"/><Text style={s.resultText}>{c.name}</Text>
-          <Text style={s.price}>{estimates[c.id] ? formatBRL(estimates[c.id]!.priceCents) : "—"}</Text>
-        </Pressable>)}
+        {route ? <View style={s.metrics}>
+          <View style={s.metric}><RouteIcon size={17} color="#111"/><Text style={s.optionDetail}>{(route.distanceMeters / 1000).toFixed(1)} km</Text></View>
+          <View style={s.metric}><Clock size={17} color="#111"/><Text style={s.optionDetail}>{Math.ceil(route.durationSeconds / 60)} min</Text></View>
+        </View> : null}
+        {routes.length > 1 ? <>
+          <Text style={s.title}>Rotas disponíveis</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.horizontal}>
+            {routes.map((option, i) => <Pressable key={i} onPress={() => selectRoute(i)} style={[s.routeOption, routeIndex === i && s.selected]}>
+              <Text style={s.optionName}>{i === 0 ? "Principal" : "Alternativa " + i}</Text>
+              <Text style={s.optionDetail}>{(option.distanceMeters / 1000).toFixed(1)} km · {Math.ceil(option.durationSeconds / 60)} min</Text>
+            </Pressable>)}
+          </ScrollView>
+        </> : null}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.horizontal}>
+          {categories.map(c => <Pressable key={c.id} onPress={() => setCategory(c.id)}
+            accessibilityState={{ selected: category === c.id }} style={[s.category, category === c.id && s.selected]}>
+            <Image source={c.image} style={s.vehicle} resizeMode="contain"/>
+            <Text style={s.optionName}>{c.name}</Text>
+            <Text style={s.price}>{route?.prices?.[c.id] !== undefined ? formatBRL(route.prices[c.id]) : "—"}</Text>
+          </Pressable>)}
+        </ScrollView>
         <Text style={s.title}>Pagamento</Text>
         <View style={s.payRow}>{([{ id: "pix", label: "Pix" }, { id: "cash", label: "Dinheiro" }] as const).map(p =>
           <Pressable key={p.id} onPress={() => setPayment(p.id)} style={[s.pay, payment === p.id && s.selected]}>
             <Wallet size={17} color="#111"/><Text style={s.resultText}>{p.label}</Text>
           </Pressable>)}</View>
-        <Button title="Solicitar viagem" loading={requesting} onPress={requestTrip} />
+        <Button title="Solicitar viagem" loading={requesting} onPress={requestTrip}
+          style={{ borderWidth: 2.5, borderColor: "#111", borderRadius: 14, marginTop: 4 }} />
       </>}
     </RouteSheet> : null}
   </View>;
@@ -230,17 +263,18 @@ export default function Viagem() {
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#e7e8e5" },
   noMap: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, alignItems: "center", justifyContent: "center", padding: 30 },
-  top: { position: "absolute", left: 12, right: 12, flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  back: { width: 42, height: 42, backgroundColor: "#fff", borderRadius: 13, alignItems: "center", justifyContent: "center", elevation: 3 },
-  searchCard: { flex: 1, backgroundColor: "#fff", borderRadius: 17, padding: 12, elevation: 4, gap: 5 },
+  top: { position: "absolute", left: 12, right: 12, alignItems: "stretch", gap: 10 },
+  back: { width: 43, height: 43, backgroundColor: "#fff", borderWidth: 2.5, borderColor: "#111", borderRadius: 22, alignItems: "center", justifyContent: "center", elevation: 3 },
+  searchCard: { backgroundColor: "rgba(255,255,255,0.94)", borderWidth: 2.5, borderColor: "#111", borderRadius: 18, padding: 12, elevation: 4, gap: 5 },
   field: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 38, borderBottomWidth: 1, borderBottomColor: "#e5e5e5" },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: "#111", backgroundColor: "#fff" },
-  fieldText: { flex: 1, color: "#222", fontFamily: font.medium, fontSize: 14 },
+  fieldLabel: { color: "#555", fontFamily: font.semibold, fontSize: 11 },
+  fieldText: { color: "#222", fontFamily: font.medium, fontSize: 14 },
   input: { flex: 1, color: "#111", fontFamily: font.regular, fontSize: 14 },
   results: { gap: 5 }, result: { flexDirection: "row", alignItems: "center", gap: 7, paddingVertical: 9 },
   resultText: { flex: 1, fontFamily: font.medium, fontSize: 14, color: "#111" },
   link: { color: "#333", fontFamily: font.semibold, paddingVertical: 5 },
-  create: { backgroundColor: "#B6FF2E", borderRadius: 10, alignItems: "center", justifyContent: "center", minHeight: 38, marginTop: 4 },
+  create: { backgroundColor: "#B6FF2E", borderWidth: 2, borderColor: "#111", borderRadius: 12, alignItems: "center", justifyContent: "center", minHeight: 38, marginTop: 4 },
   createText: { fontFamily: font.bold, color: "#111", fontSize: 14 },
   message: { position: "absolute", left: 60, right: 16, backgroundColor: "#fff", padding: 10, borderRadius: 10 },
   locate: { position: "absolute", right: 16, width: 42, height: 42, backgroundColor: "#fff", borderRadius: 21, alignItems: "center", justifyContent: "center", elevation: 3 },
@@ -248,9 +282,15 @@ const s = StyleSheet.create({
   markerText: { backgroundColor: "#fff", color: "#111", fontFamily: font.semibold, fontSize: 11, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 4, overflow: "hidden" },
   title: { fontFamily: font.bold, color: "#111", fontSize: 19, marginTop: 6 },
   description: { color: colors.muted, fontFamily: font.regular, fontSize: 13, marginBottom: 8 },
-  category: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderColor: "#ddd", borderRadius: 14, padding: 6, marginBottom: 6 },
-  selected: { borderColor: "#8BB800", backgroundColor: "#F2FAD9" },
-  vehicle: { width: 68, height: 42 }, price: { fontFamily: font.bold, fontSize: 15, color: "#111", marginRight: 8 },
+  metrics: { flexDirection: "row", gap: 8, marginTop: 8, marginBottom: 4 },
+  metric: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: "#111", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 5 },
+  horizontal: { gap: 8, paddingVertical: 8 },
+  category: { width: 116, alignItems: "center", justifyContent: "center", gap: 3, borderWidth: 2, borderColor: "#111", borderRadius: 15, padding: 7, backgroundColor: "#fff" },
+  routeOption: { borderWidth: 2, borderColor: "#111", borderRadius: 14, padding: 10 },
+  optionName: { fontFamily: font.bold, fontSize: 14, color: "#111", textAlign: "center" },
+  optionDetail: { fontFamily: font.medium, fontSize: 12, color: "#333" },
+  selected: { borderColor: "#A7D900", backgroundColor: "#F2FAD9" },
+  vehicle: { width: 96, height: 48 }, price: { fontFamily: font.bold, fontSize: 15, color: "#111" },
   payRow: { flexDirection: "row", gap: 8, marginVertical: 10 },
-  pay: { flex: 1, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 10 },
+  pay: { flex: 1, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 2, borderColor: "#111", borderRadius: 12, padding: 10 },
 });
