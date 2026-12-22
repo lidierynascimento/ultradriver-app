@@ -59,6 +59,7 @@ export default function Viagem() {
   const [message, setMessage] = useState("");
   const [building, setBuilding] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [showRouteMap, setShowRouteMap] = useState(false);
   const [routes, setRoutes] = useState<RouteEstimate[]>([]);
   const [routeIndex, setRouteIndex] = useState(0);
   const [category, setCategory] = useState<Category>(categories.find(c => c.id === params.categoria)?.id || "ultra");
@@ -140,15 +141,15 @@ export default function Viagem() {
       setRoutes(options); setRouteIndex(0);
       fitRoute(options[0]);
       try { await player.seekTo(0); player.play(); } catch {}
-      await new Promise(resolve => setTimeout(resolve, 2200));
-      setSheetOpen(true);
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      setShowRouteMap(false); setSheetOpen(true);
     } catch { setMessage("Não foi possível criar a rota. Verifique a conexão e tente novamente."); }
     finally { setBuilding(false); }
   }
-  function fitRoute(option: RouteEstimate) {
+  function fitRoute(option: RouteEstimate, mapOnly = false) {
     const points = option.polyline ? decodePolyline(option.polyline) : [];
     if (points.length > 1) map.current?.fitToCoordinates(points, {
-      edgePadding: { top: 70 + insets.top, right: 36, bottom: 350 + insets.bottom, left: 36 }, animated: true,
+      edgePadding: { top: 70 + insets.top, right: 36, bottom: (mapOnly ? 95 : 350) + insets.bottom, left: 36 }, animated: true,
     });
   }
   function selectRoute(index: number) {
@@ -200,7 +201,7 @@ export default function Viagem() {
     </MapView> : <View style={s.noMap}><MapPin size={26} color="#666"/><Text>Mapa indisponível. Confira a chave do Google Maps.</Text></View>}
 
     <View style={[s.top, { top: insets.top + 8 }]}>
-      <Pressable style={s.back} onPress={() => router.back()} accessibilityLabel="Voltar"><ArrowLeft size={22} color="#111"/></Pressable>
+      <Pressable style={s.back} onPress={() => sheetOpen ? setShowRouteMap(false) : router.back()} accessibilityLabel="Voltar"><ArrowLeft size={22} color="#111"/></Pressable>
       {!sheetOpen ? <View style={s.searchCard}>
         {(["origin", "destination"] as const).map(field => <Pressable key={field} style={s.field} onPress={() => edit(field)}>
           <View style={[s.dot, field === "origin" && { backgroundColor: "#B6FF2E" }]} />
@@ -226,10 +227,17 @@ export default function Viagem() {
       </View> : null}
     </View>
     {message ? <View style={[s.message, { top: insets.top + 180 }]}><Text style={s.resultText}>{message}</Text></View> : null}
-    <Pressable style={[s.locate, { bottom: sheetOpen ? Math.round(250 + insets.bottom) : insets.bottom + 20 }]} onPress={() => void locate()} accessibilityLabel="Centralizar localização">
+    <Pressable style={[s.locate, { bottom: sheetOpen && showRouteMap ? insets.bottom + 86 : insets.bottom + 20 }]} onPress={() => void locate()} accessibilityLabel="Centralizar localização">
       <LocateFixed size={21} color="#111"/>
     </Pressable>
-    {sheetOpen ? <RouteSheet bottom={insets.bottom}>
+    {sheetOpen && showRouteMap ? <Pressable accessibilityRole="button" onPress={() => setShowRouteMap(false)}
+      style={[s.showOptions, { bottom: insets.bottom + 14 }]}>
+      <Text style={s.createText}>Ver opções da corrida</Text>
+    </Pressable> : null}
+    {sheetOpen && !showRouteMap ? <RouteSheet top={insets.top} bottom={insets.bottom} onShowMap={() => {
+      setShowRouteMap(true);
+      if (route) setTimeout(() => fitRoute(route, true), 120);
+    }}>
       {trip ? <>
         <Text style={s.title}>{statusText[trip.status] || trip.status}</Text>
         <Text style={s.description}>{trip.originAddress} → {trip.destinationAddress}</Text>
@@ -302,6 +310,7 @@ const s = StyleSheet.create({
   create: { backgroundColor: "#B6FF2E", borderWidth: 2, borderColor: "#111", borderRadius: 12, alignItems: "center", justifyContent: "center", minHeight: 38, marginTop: 4 },
   createText: { fontFamily: font.bold, color: "#111", fontSize: 14 },
   message: { position: "absolute", left: 60, right: 16, backgroundColor: "#fff", padding: 10, borderRadius: 10 },
+  showOptions: { position: "absolute", left: 18, right: 18, minHeight: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#B6FF2E", borderWidth: 2, borderColor: "#111", borderRadius: 12, elevation: 4 },
   locate: { position: "absolute", right: 16, width: 42, height: 42, backgroundColor: "#fff", borderRadius: 21, alignItems: "center", justifyContent: "center", elevation: 3 },
   marker: { alignItems: "center", maxWidth: 165 }, pin: { width: 17, height: 17, borderRadius: 9, borderWidth: 3, borderColor: "#fff" },
   markerText: { backgroundColor: "#fff", color: "#111", fontFamily: font.semibold, fontSize: 11, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 4, overflow: "hidden" },
