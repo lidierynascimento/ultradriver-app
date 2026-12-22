@@ -29,7 +29,7 @@ export const placesApi = {
 
 export type RouteEstimate = {
   distanceMeters: number; durationSeconds: number; priceCents: number; currency: string;
-  polyline: string | null; warning?: string; prices?: Record<string, number>;
+  polyline: string | null; warning?: string; prices?: Record<string, number>; quoteIds?: Record<string, string>; expiresAt?: string;
 };
 export type RouteResponse = RouteEstimate & { alternatives?: RouteEstimate[] };
 

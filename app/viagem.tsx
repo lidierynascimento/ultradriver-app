@@ -161,11 +161,10 @@ export default function Viagem() {
     if (!origin || !destination || !estimate || requesting) return;
     setRequesting(true);
     try {
+      const quoteId = estimate.quoteIds?.[category];
+      if (!quoteId) { Alert.alert("Cotação indisponível", "Confirme a rota novamente."); return; }
       const value = await tripsApi.create({
-        origin: { address: origin.address, lat: origin.lat, lng: origin.lng },
-        destination: { address: destination.address, lat: destination.lat, lng: destination.lng },
-        category, paymentMethod: payment, distanceMeters: estimate.distanceMeters,
-        durationSeconds: estimate.durationSeconds, routePolyline: estimate.polyline ?? undefined,
+        quoteId, originAddress: origin.address, destinationAddress: destination.address, paymentMethod: payment,
       });
       setTrip(value); setSheetOpen(true); qc.invalidateQueries({ queryKey: ["trips"] });
     } catch (e) { Alert.alert("Não foi possível solicitar", e instanceof Error ? e.message : "Tente novamente."); }
