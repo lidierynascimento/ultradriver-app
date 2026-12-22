@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { AppProviders } from "../src/providers/AppProviders";
 import { colors } from "../src/theme/tokens";
 import { View } from "react-native";
+import { ActiveTripProvider, ActiveTripButton } from "../src/active-trip";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -23,6 +24,7 @@ export default function RootLayout() {
   return (
     <AppProviders>
       <StatusBar style="dark" />
+      <ActiveTripProvider>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
@@ -30,6 +32,8 @@ export default function RootLayout() {
         <Stack.Screen name="viagem" />
         <Stack.Screen name="conta" />
       </Stack>
+      <ActiveTripButton/>
+      </ActiveTripProvider>
     </AppProviders>
   );
 }

@@ -12,7 +12,8 @@ export const tripsApi = {
   list: (cursor?: string) => api.get<{ items: Trip[]; nextCursor: string | null }>(`/trips${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
   get: (id: string) => api.get<Trip & { statusHistory: any[] }>(`/trips/${id}`),
   create: (data: any) => api.post<Trip>("/trips", data),
-  cancel: (id: string) => api.post<Trip>(`/trips/${id}/cancel`),
+  cancel: (id: string, body: { reason: string; detail?: string }) => api.post<Trip>(`/trips/${id}/cancel`, body),
+  rate: (id: string, rating: number) => api.post(`/trips/${id}/rating`, { rating }),
   demoAdvance: (id: string) => api.post<Trip>(`/trips/${id}/demo-advance`),
 };
 
