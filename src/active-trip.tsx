@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Navigation } from "lucide-react-native";
 import { usePathname, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "./auth/Session";
@@ -45,14 +46,14 @@ export function ActiveTripButton() {
   const { activeId } = useActiveTrip();
   const path = usePathname(), router = useRouter(), insets = useSafeAreaInsets();
   if (!activeId || path.startsWith("/corrida/")) return null;
-  return <View pointerEvents="box-none" style={[s.wrap, { bottom: insets.bottom + 76 }]}>
-    <Pressable accessibilityRole="button" style={s.button} onPress={() => router.push({ pathname: "/corrida/[id]", params: { id: activeId } })}>
-      <Text style={s.text}>Voltar à corrida</Text>
+  return <View pointerEvents="box-none" style={[s.wrap, { bottom: insets.bottom + 130 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Voltar à corrida" style={s.button} onPress={() => router.push({ pathname: "/corrida/[id]", params: { id: activeId } })}>
+      <Navigation size={27} color="#111" strokeWidth={2.5}/>
     </Pressable>
   </View>;
 }
 const s = StyleSheet.create({
   wrap: { position: "absolute", right: 14, elevation: 9 },
-  button: { backgroundColor: "#B6FF2E", borderWidth: 2.5, borderColor: "#111", borderRadius: 25, paddingHorizontal: 16, paddingVertical: 11 },
-  text: { color: "#111", fontWeight: "900" },
+  button: { width: 56, height: 56, alignItems: "center", justifyContent: "center",
+    backgroundColor: "#B6FF2E", borderWidth: 2.5, borderColor: "#111", borderRadius: 28, elevation: 5 },
 });
