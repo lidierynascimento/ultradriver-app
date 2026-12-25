@@ -1,3 +1,5 @@
+import { AppContentFeed } from "../../src/AppContentFeed";
+import { api } from "../../src/services/api";
 import { frontendPreview } from "../../src/preview/mode";
 import React, { useState } from "react";
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -8,6 +10,8 @@ import { useSession } from "../../src/auth/Session";
 import { useQuery } from "@tanstack/react-query";
 import { placesApi } from "../../src/services/endpoints";
 import { font } from "../../src/theme/tokens";
+
+const loadAppContent = () => api.get<{ data: any[] }>("/app/content?audience=passenger");
 
 const categories = [
   { id: "ultra", name: "Popular", image: require("../../assets/images/home/category-popular.webp"), available: true },
@@ -57,6 +61,7 @@ export default function Home() {
           </View>
           <Image source={require("../../assets/images/home/guia-cidade.png")} style={s.bannerImage} resizeMode="cover" />
         </Pressable>
+        {isSignedIn && <AppContentFeed load={loadAppContent} />}
         <View style={s.dots}><View style={[s.dot, s.dotActive]} /><View style={s.dot} /></View>
         <Text style={s.heading}>Categorias</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categoryRow} style={s.categoryScroll}>
